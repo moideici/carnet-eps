@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "nom": "carnet-muscu",
+  "famille": null,
+  "type": "web",
+  "branche": "main",
+  "commandes": {
+    "lancer": "",
+    "tester": "",
+    "construire": "",
+    "deployer": ""
+  },
+  "dossiers": {
+    "code": "src",
+    "tests": "tests"
+  },
+  "worktrees": {
+    "max": 3,
+    "joursSansCommit": 14
+  },
+  "budget": {
+    "eurosParMois": 10,
+    "minutesParTache": 25
+  },
+  "modelesExternes": true
+}
