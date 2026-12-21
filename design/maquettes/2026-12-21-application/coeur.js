@@ -223,7 +223,7 @@ const COURS = {
   concret: ['Développer une motricité spécifique : posture, amplitude, rythme, symétrie', 'Se connaître, faire des choix', 'Reconnaître et interpréter ses sensations', 'Utiliser un téléphone ou une tablette pour analyser sa prestation', 'Répéter et persévérer', 'Choisir, réaliser et réguler un projet', "Régler intensité, récupération, répétitions", 'Être organisateur et coach'],
 };
 const DESIGNS = [
-  { id: 'disques', nom: 'Disques', auteur: 'prof', couleurs: { principale: '#0B4FD8', fond: '#EDF1F4', surface: '#FFFFFF', texte: '#15222E', accent: '#FFC21A' }, rayon: 10, largeur: 118, motif: 'mouchete' },
+  { id: 'disques', nom: 'Disques', auteur: 'prof', couleurs: { principale: '#0B4FD8', fond: '#FFFFFF', surface: '#F0F3F6', texte: '#15222E', accent: '#FFC21A' }, rayon: 14, largeur: 118, motif: 'mouchete' },
   { id: 'piste', nom: 'Piste', auteur: 'prof', couleurs: { principale: '#A93A22', fond: '#F3EFEC', surface: '#FFFFFF', texte: '#2B1A15', accent: '#F2C9B8' }, rayon: 2, largeur: 100, motif: 'rayures' },
   { id: 'tatami', nom: 'Tatami', auteur: 'prof', couleurs: { principale: '#0F6B57', fond: '#E9F0EC', surface: '#FFFFFF', texte: '#10261F', accent: '#F4A93B' }, rayon: 0, largeur: 80, motif: 'grille' },
   { id: 'nuit', nom: 'Nuit', auteur: 'prof', couleurs: { principale: '#7FB2FF', fond: '#101820', surface: '#1B2632', texte: '#EAF0F5', accent: '#FFC21A' }, rayon: 16, largeur: 110, motif: 'uni' },

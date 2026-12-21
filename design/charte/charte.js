@@ -7,8 +7,8 @@ window.CHARTE = {
     "principale": "#0B4FD8",
     "secondaire": "#15222E",
     "accent": "#FFC21A",
-    "fond": "#EDF1F4",
-    "surface": "#FFFFFF",
+    "fond": "#FFFFFF",
+    "surface": "#F0F3F6",
     "texte": "#15222E",
     "surPrincipale": "#FFFFFF"
   },
@@ -18,7 +18,7 @@ window.CHARTE = {
     "graisse": 750.0
   },
   "espace": 4.0,
-  "rayon": 10.0,
+  "rayon": 14.0,
   "ombre": "0 1px 2px rgba(21,34,46,.12)",
   "trait": 2.0,
   "ton": {

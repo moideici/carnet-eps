@@ -26,7 +26,7 @@ const TR = {
   classes: '<path d="M4 20c0-3 2-5 5-5s5 2 5 5M9 11a3 3 0 100-6 3 3 0 000 6zM16 11a2.500 2.500 0 100-5M17 15c2 .4 3.500 2 3.500 5"/>', seances: '<path d="M2 12h3M19 12h3M5 8v8M8 5v14M16 5v14M19 8v8M8 12h8"/>',
   exos: '<path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v5H4zM13 14h7v5h-7z"/>', cours: '<path d="M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/>',
   ia: '<path d="M8 3v5M16 3v5M5 8h14v4a7 7 0 01-14 0zM12 19v3"/>', designs: '<path d="M4 20l1-4L16 5l3 3L8 19zM13 8l3 3"/>', plus: '<path d="M12 5v14M5 12h14"/>', retour: '<path d="M14 6l-6 6 6 6"/>', ok: '<path d="M5 12l5 5 9-10"/>',
-  suppr: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', copie: '<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>', permis: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/>', note: '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>',
+  suppr: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', copie: '<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>', regler: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>', c0: '<path d="M12 6a2 2 0 100-4 2 2 0 000 4zM12 8v7M8 10h8M12 15l-3 7M12 15l3 7"/>', c1: '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>', c2: '<path d="M8 21h8L14 4h-4zM12 16l6-10"/>', c3: '<path d="M3 9h11a3 3 0 10-3-3M3 14h15a3 3 0 11-3 3M3 19h6"/>', c4: '<path d="M12 3v18M8 7L3 17h5zM16 7l5 10h-5z"/>', permis: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/>', note: '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>',
   eleve: '<path d="M12 12a4 4 0 100-8 4 4 0 000 8zM5 21c0-4 3-6 7-6s7 2 7 6"/>', lire: '<path d="M8 5l11 7-11 7z"/>', pause: '<path d="M8 5v14M16 5v14"/>', zero: '<path d="M4 12a8 8 0 108-8H8M8 1L5 4l3 3"/>', edit: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${TR[n]}</svg>`;
@@ -39,6 +39,8 @@ const champ = (t, dans) => `<label class="champ">${esc(t)}${dans}</label>`;
 const saisie = (chemin, v, type = 'texte', plus = '') => `<input ${type === 'nombre' ? 'type="number" inputmode="numeric"' : ''} data-p="${esc(JSON.stringify(chemin))}" data-t="${type}" value="${esc(v)}" ${plus}>`;
 const liste = (chemin, l, v, vide, type = 'texte') => `<select data-p="${esc(JSON.stringify(chemin))}" data-t="${type}">${opts(l, v, vide)}</select>`;
 const inter = (chemin, v, t) => `<button class="inter" role="switch" aria-checked="${!!v}" ${act('poser', chemin, !v)}>${esc(t)}<i></i></button>`;
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const resteChrono = () => chrono.fin ? Math.max(0, Math.ceil((chrono.fin - Date.now()) / 1000)) : chrono.reste;
 const vig = x => x?.img ? `<img class="vig" src="img/${esc(x.img)}.webp" alt="" loading="lazy">` : `<span class="vig">${ic('seances')}</span>`;
 const coulTheme = t => `--c:var(--${t})`;
 const exoDe = i => E.exercices.find(x => x.id === i);
@@ -55,171 +57,213 @@ function barre(faits, n, style = '') {
 }
 const disques = (s, c) => { const n = s.type === 'classique' ? (c?.series || s.series) * 3 : (s.niveaux[c?.niveau ?? 0] || s.niveaux[0]).tours; return [Math.round(C.avancement(s, c) * n), n]; };
 const coulSeance = (s, c) => s.type === 'classique' ? coulTheme(c?.theme || s.theme) : '--c:var(--p)';
-const etiquette = s => s.type === 'classique' ? `<span class="puce th" style="${coulTheme(s.theme)}">${C.THEMES[s.theme].nom}</span>` : `<span class="puce">${C.FORMATS[s.format].nom} ${s.duree} min</span>`;
 const designDe = classe => E.designs.find(d => d.id === classe?.design) || E.designs[0];
-const styleDesign = d => { const k = d.couleurs; return `--p:${k.principale};--sp:${C.surCouleur(k.principale)};--f:${k.fond};--s:${k.surface};--t:${k.texte};--a:${k.accent};--r:${d.rayon}px;--l:${d.largeur}%;--doux:color-mix(in srgb,var(--t) 68%,var(--s));--trait:color-mix(in srgb,var(--t) 16%,var(--s));--creux:color-mix(in srgb,var(--t) 6%,var(--s));--teinte:color-mix(in srgb,var(--p) 12%,var(--s))`; };
+const styleDesign = d => { const k = d.couleurs; return `--p:${k.principale};--c:${k.principale};--sp:${C.surCouleur(k.principale)};--f:${k.fond};--s:${k.surface};--t:${k.texte};--a:${k.accent};--r:${d.rayon}px;--l:${d.largeur}%;--doux:color-mix(in srgb,var(--t) 68%,var(--s));--trait:color-mix(in srgb,var(--t) 16%,var(--s));--creux:color-mix(in srgb,var(--t) 6%,var(--s));--teinte:color-mix(in srgb,var(--p) 12%,var(--s))`; };
 const sombre = d => C.contraste(d.couleurs.surface, '#FFFFFF') > 4.5 ? ' nuit' : '';
 const apercu = d => `<div class="ap motif-${d.motif}${sombre(d)}" style="${styleDesign(d)}"><div class="h gros">${esc(d.nom)}</div><div class="c">${barre(5, 8)}<div class="pan"><span class="v ok" style="width:44px">${ic('ok')}</span><b>Série 3</b><span class="b plein pousse">72 kg</span></div></div></div>`;
+
+/* ---------- morceaux ---------- */
+const jeu = cle => (U.j ??= {})[cle] ??= {};
+const pas = (chemin, v, mi, ma, st, t, u = '') => { const f = n => Math.min(ma, Math.max(mi, Math.round(n * 100) / 100)), k = esc(JSON.stringify(chemin)); return `<div class="pas"><span>${t}</span><div><button data-k="${k}-" aria-label="${t}, moins" ${act('poser', chemin, f(v - st))}>−</button><b class="num">${String(v).replace('.', ',')}<small>${u}</small></b><button data-k="${k}+" aria-label="${t}, plus" ${act('poser', chemin, f(v + st))}>+</button></div></div>`; };
+const image = (x, c = '') => `<span class="im ${c}">${x?.img ? `<img src="img/${esc(x.img)}.webp" alt="" loading="lazy">` : ic('seances')}</span>`;
+/** Couleur et nom courts d'une séance. */
+const famille = s => s.type === 'classique' ? C.THEMES[s.theme].nom : C.FORMATS[s.format].nom;
+const exosDe = s => (s.type === 'classique' ? s.ateliers : s.niveaux[0].exos).map(a => exoDe(a.exo)).filter(Boolean);
+const reglage = (s, c) => { const theme = c.theme || s.theme; return { ...C.THEMES[theme].defaut, ...(theme === s.theme ? { series: s.series, reps: s.reps, charge: s.charge, repos: s.repos } : {}), ...Object.fromEntries(['series', 'reps', 'charge', 'repos'].filter(k => c[k] != null).map(k => [k, c[k]])), theme }; };
+const serieFaite = (a, k) => (a?.series?.[k] || []).filter(x => x != null).length === 5;
+const TONS = ['#F5988F', '#FFB877', '#FFDB70', '#A9DDB0', '#7FD0A0'];
+const ton = (i, n) => TONS[n === 5 ? i : [0, 1, 2, 4][i]];
+const question = (t, mots, f, couleurs = true) => `<div class="question"><h2>${t}</h2>${mots.map((m, i) => `<button ${couleurs ? `style="--k:${ton(i, mots.length)}"` : ''} ${f(i)}>${m}</button>`).join('')}</div>`;
+const fait = (s, c) => { const [a, n] = disques(s, c); return a >= n; };
 
 /* ---------- pages prof ---------- */
 const NAV = [['classes', 'Classes'], ['seances', 'Séances'], ['exos', 'Exercices'], ['cours', 'Cours'], ['designs', 'Designs'], ['ia', 'IA']];
 function coque(page, dedans) {
   const attente = E.seances.filter(s => s.auteur === 'ia' && s.etat === 'brouillon').length;
-  return `<div class="coque"><aside class="rail sol"><div class="logo">${ic('seances')}<span>Carnet muscu</span></div>
-  <select aria-label="Établissement" data-u="etab">${opts([...E.etablissements.map(x => [x.id, x.nom]), ['+', '+ Établissement']], U.etab)}</select>
+  return `<header class="haut"><select aria-label="Établissement" data-u="etab">${opts([...E.etablissements.map(x => [x.id, x.nom]), ['+', '+ Établissement']], U.etab)}</select>
   <nav>${NAV.map(([k, t]) => `<a href="#/${k}" class="${page === k ? 'ici' : ''}">${ic(k)}<span>${t}</span>${k === 'ia' && attente ? `<b>${attente}</b>` : ''}</a>`).join('')}</nav>
-  <a class="bas" href="#/moi" ${act('role', 'eleve')}>${ic('eleve')}<span>Vue élève</span></a></aside><main>${dedans}</main></div>`;
+  <a class="versEleve" href="#/moi">${ic('eleve')}<span>Vue élève</span></a></header><main>${dedans}</main>`;
 }
 const tete = (t, droite = '', retour = '') => `<div class="tete">${retour ? `<a class="retour" href="${retour}" aria-label="Retour">${ic('retour')}</a>` : ''}<h1>${t}</h1>${droite}</div>`;
+const vide = t => `<div class="vide">${t}</div>`;
 
 const P = {
   classes() {
     const et = E.etablissements.find(x => x.id === U.etab), l = E.classes.filter(c => c.etab === U.etab);
-    return coque('classes', tete(esc(et.nom), `<button class="b rond" aria-label="Modifier l'établissement" ${act('etab', et.id)}>${ic('edit')}</button><button class="b plein" ${act('classe')}>${ic('plus')}Classe</button>`) +
-      (l.length ? `<div class="grille">${l.map(c => {
-        const ss = C.seancesDe(E, c.id), tot = ss.length * c.eleves.length, fait = c.eleves.reduce((t, x) => t + ss.reduce((u, s) => u + C.avancement(s, E.carnets[`${x.id}/${s.id}`]), 0), 0);
-        return `<a class="pan carte" href="#/classe/${c.id}"><div class="rang"><span class="gros">${esc(c.nom)}</span><span class="puce pousse">${c.eleves.length} élèves</span></div>${barre(tot ? Math.round(fait / tot * 12) : 0, 12, `--c:${designDe(c).couleurs.principale}`)}<span class="doux">${ss.length} séance${ss.length > 1 ? 's' : ''}</span></a>`;
-      }).join('')}</div>` : `<div class="pan vide">Aucune classe</div>`));
+    return coque('classes', tete(esc(et.nom), `<button class="b rond" aria-label="Modifier l'établissement" ${act('etab', et.id)}>${ic('edit')}</button><button class="b plein" ${act('classe')}>${ic('plus')}Classe</button>`) + (l.length ? `<div class="classes">${l.map(c => {
+      const d = designDe(c), s = C.seancesDe(E, c.id), enCours = s.find(x => c.eleves.some(e => !fait(x, E.carnets[`${e.id}/${x.id}`]))), n = enCours ? c.eleves.filter(e => fait(enCours, E.carnets[`${e.id}/${enCours.id}`])).length : 0;
+      return `<a class="classe" href="#/classe/${c.id}" style="background:${d.couleurs.principale};color:${C.surCouleur(d.couleurs.principale)}"><b class="gros">${esc(c.nom)}</b><span>${c.eleves.length} élèves</span>${enCours ? `<div><span>${esc(titre(enCours))}</span><b class="num">${n}/${c.eleves.length}</b></div>` : ''}</a>`;
+    }).join('')}</div>` : vide('Aucune classe')));
   },
   classe(id) {
     const c = E.classes.find(x => x.id === id); if (!c) return P.classes();
-    const ss = C.seancesDe(E, id), o = U.onglet;
-    const outils = `<button class="b rond" aria-label="Modifier la classe" ${act('classe', id)}>${ic('edit')}</button><button class="b" ${act('eleves', id)}>${ic('plus')}Élèves</button>`;
-    let t;
-    if (!c.eleves.length) t = `<div class="pan vide">Aucun élève</div>`;
-    else if (o === 'carnets') t = !ss.length ? `<div class="pan vide">Aucune séance publiée</div>` : `<div class="defile"><table class="mat"><tr><th>Élève</th>${ss.map(s => `<th>${esc(titre(s))}</th>`).join('')}</tr>${c.eleves.map(x => `<tr><td><a href="#/eleve/${x.id}">${esc(x.prenom)}</a></td>${ss.map(s => { const k = E.carnets[`${x.id}/${s.id}`], p = Math.round(C.avancement(s, k) * 100); return `<td><a href="#/carnet/${x.id}/${s.id}" class="jauge num" style="${coulSeance(s, k)}" aria-label="${esc(x.prenom)}, ${esc(titre(s))}, ${p} %"><i style="width:${p}%"></i><b>${s.type === 'circuit' && k ? C.pointsCircuit(s, k).total + ' pts' : p ? p + ' %' : ''}</b></a></td>`; }).join('')}</tr>`).join('')}</table></div>`;
-    else if (o === 'permis') { const xs = E.exercices.filter(x => x.module === 'classique' && c.eleves.some(e => E.permis[e.id]?.[x.id])); t = !xs.length ? `<div class="pan vide">Aucun permis</div>` : `<div class="defile"><table class="mat"><tr><th>Élève</th>${xs.map(x => `<th>${esc(x.nom)}</th>`).join('')}</tr>${c.eleves.map(e => `<tr><td><a href="#/eleve/${e.id}/permis">${esc(e.prenom)}</a></td>${xs.map(x => { const p = E.permis[e.id]?.[x.id]; return `<td class="num">${p ? (C.permisValide(p) ? `<span class="sceau">${ic('permis')}${p.rm || ''}</span>` : `<span class="doux">${p.rm || '…'}</span>`) : ''}</td>`; }).join('')}</tr>`).join('')}</table></div>`; }
-    else t = `<div class="defile"><table class="mat"><tr><th>Élève</th>${['classique', 'circuit'].map(m => C.EVALS[m].map(b => `<th>${esc(b.nom)}</th>`).join('') + `<th>${m === 'classique' ? 'Machines' : 'Circuit'} /20</th>`).join('')}</tr>${c.eleves.map(e => `<tr><td><a href="#/eleve/${e.id}/note">${esc(e.prenom)}</a></td>${['classique', 'circuit'].map(m => { const n = C.note(E, e.id, m); return n.blocs.map(b => `<td class="num">${n.remplies ? `${b.pts}/${b.max}` : ''}</td>`).join('') + `<td class="num"><b>${n.remplies === n.lignes ? n.sur20 : ''}</b></td>`; }).join('')}</tr>`).join('')}</table></div>`;
-    return coque('classes', tete(esc(c.nom), outils, '#/classes') + `<div class="rang" style="margin-bottom:14px">${seg('onglet', [['carnets', 'Carnets'], ['permis', 'Permis'], ['notes', 'Évaluation']], o)}<label class="rang serre pousse"><span class="doux">Design</span><span>${liste(['classes', id, 'design'], E.designs.map(d => [d.id, d.nom]), c.design).replace('<select', '<select class="nu"')}</span></label></div>` + t);
+    const ss = C.seancesDe(E, id), o = U.onglet, k = (e, s) => E.carnets[`${e.id}/${s.id}`];
+    const tuile = (e, vers, v, plein, txt, coul) => `<a class="el ${plein ? 'plein' : ''}" href="${vers}" style="--v:${v}%;${coul}"><b>${esc(e.prenom)}</b><span class="num">${txt}</span></a>`;
+    let t = '';
+    if (!c.eleves.length) t = vide('Aucun élève');
+    else if (o === 'carnets') {
+      const s = ss.find(x => x.id === U.seance) || ss.find(x => c.eleves.some(e => !fait(x, k(e, x)))) || ss[0];
+      t = !s ? vide('Aucune séance') : `<div class="ruban">${ss.map(x => `<button aria-pressed="${x === s}" style="${coulSeance(x)}" ${act('voirSeance', x.id)}><small>${famille(x)}</small><b>${esc(titre(x))}</b></button>`).join('')}</div>
+      <div class="bilan" style="${coulSeance(s)}"><b class="gros num">${c.eleves.filter(e => fait(s, k(e, s))).length}<small>/${c.eleves.length}</small></b><span>ont fini</span></div>
+      <div class="eleves">${c.eleves.map(e => { const x = k(e, s), v = Math.round(C.avancement(s, x) * 100); return tuile(e, `#/carnet/${e.id}/${s.id}`, v, v >= 100, x && s.type === 'circuit' ? C.pointsCircuit(s, x).total + ' pts' : v >= 100 ? ic('ok') : v ? v + ' %' : '', coulSeance(s, x)); }).join('')}</div>`;
+    } else if (o === 'permis') t = `<div class="eleves">${c.eleves.map(e => { const l = Object.values(E.permis[e.id] || {}), n = l.filter(C.permisValide).length; return tuile(e, `#/eleve/${e.id}/permis`, l.length ? n / l.length * 100 : 0, l.length && n === l.length, l.length ? `${n}/${l.length}` : '', '--c:var(--ok)'); }).join('')}</div>`;
+    else t = `<div class="eleves">${c.eleves.map(e => { const l = ['classique', 'circuit'].map(m => C.note(E, e.id, m)), n = l.reduce((a, b) => a + b.remplies, 0), tot = l[0].lignes + l[1].lignes; return tuile(e, `#/eleve/${e.id}/note`, n / tot * 100, n === tot, l.filter(x => x.remplies === x.lignes).map(x => x.sur20 + '/20').join(' · ') || (n ? 'en cours' : ''), '--c:var(--p)'); }).join('')}</div>`;
+    return coque('classes', tete(esc(c.nom), `${seg('onglet', [['carnets', 'Séances'], ['permis', 'Permis'], ['notes', 'Notes']], o)}<button class="b rond" aria-label="Ajouter des élèves" ${act('eleves', id)}>${ic('plus')}</button><button class="b rond" aria-label="Modifier la classe" ${act('classe', id)}>${ic('edit')}</button>`, '#/classes') + t);
   },
-  eleve(id, onglet = 'seances') {
+  eleve(id, onglet = 'seances', exo) {
     const x = eleveDe(id), c = C.classeDe(E, id); if (!x) return P.classes();
-    return coque('classes', tete(esc(x.prenom), `<button class="b rond danger" aria-label="Retirer l'élève" ${act('retirer', c.id, id)}>${ic('suppr')}</button>`, `#/classe/${c.id}`) + `<div style="max-width:720px" class="pile"><div>${seg('aller', [[`#/eleve/${id}`, 'Séances'], [`#/eleve/${id}/permis`, 'Permis'], [`#/eleve/${id}/note`, 'Évaluation']], `#/eleve/${id}${onglet === 'seances' ? '' : '/' + onglet}`)}</div>${onglet === 'permis' ? permis(id) : onglet === 'note' ? evaluation(id, true) : seancesEleve(id, `#/carnet/${id}/`)}</div>`);
+    if (exo && exoDe(exo) && onglet === 'permis') return coque('classes', tete(esc(x.prenom), '', `#/eleve/${id}/permis`) + `<div class="col">${unPermis(id, exo)}</div>`);
+    return coque('classes', tete(esc(x.prenom), `${seg('aller', [[`#/eleve/${id}`, 'Séances'], [`#/eleve/${id}/permis`, 'Permis'], [`#/eleve/${id}/note`, 'Notes']], `#/eleve/${id}${onglet === 'seances' ? '' : '/' + onglet}`)}<button class="b rond danger" aria-label="Retirer l'élève" ${act('retirer', c.id, id)}>${ic('suppr')}</button>`, `#/classe/${c.id}`) + (onglet === 'permis' ? permis(id, `#/eleve/${id}/permis/`) : `<div class="col">${onglet === 'note' ? evaluation(id, true) : seancesEleve(id, `#/carnet/${id}/`)}</div>`));
   },
   carnet(id, sid) {
     const x = eleveDe(id), s = seanceDe(sid); if (!x || !s) return P.classes();
-    return coque('classes', tete(`${esc(x.prenom)}, ${esc(titre(s))}`, '', `#/eleve/${id}`) + `<div style="max-width:720px">${carnet(id, s)}</div>`);
+    const cle = `${id}/${sid}`, c = E.carnets[cle], saisir = !c || jeu(cle).saisie;
+    return coque('classes', tete(esc(x.prenom), c ? `<button class="b" ${act('jeu', cle, { saisie: !saisir })}>${ic(saisir ? 'ok' : 'edit')}${saisir ? 'Résumé' : 'Remplir'}</button>` : '', `#/classe/${C.classeDe(E, id).id}`) + `<div class="col">${saisir ? joueur(id, s) : recap(id, s, c)}</div>`);
   },
   seances() {
     const l = E.seances.filter(s => s.type === U.filtre).sort((a, b) => (a.etat === 'publiee') - (b.etat === 'publiee'));
-    return coque('seances', tete('Séances', `<button class="b plein" ${act('nouvelle', U.filtre)}>${ic('plus')}Séance</button>`) + `<div style="margin-bottom:14px">${seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre)}</div><div class="grille">${l.map(s => `<a class="pan carte" href="#/seance/${s.id}"><div class="rang serre">${etiquette(s)}${s.etat === 'brouillon' ? '<span class="puce">Brouillon</span>' : ''}${s.auteur === 'ia' ? '<span class="puce">IA</span>' : ''}</div><h2>${esc(titre(s))}</h2><span class="doux">${s.classes.map(c => esc(E.classes.find(x => x.id === c)?.nom)).join(', ') || 'Aucune classe'}</span></a>`).join('')}</div>`);
+    return coque('seances', tete('Séances', `${seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre)}<button class="b plein" ${act('nouvelle', U.filtre)}>${ic('plus')}Séance</button>`) + `<div class="cartes">${l.map(s => { const x = exosDe(s).slice(0, 3); return `<a class="seance" href="#/seance/${s.id}" style="${coulSeance(s)}"><div class="mos">${x.length ? x.map(y => image(y)).join('') : `<span class="libre">${ic('eleve')}Au choix</span>`}</div><div class="bas"><small>${famille(s)}${s.etat === 'brouillon' ? ` · Brouillon${s.auteur === 'ia' ? ' IA' : ''}` : ''}</small><b class="gros">${esc(titre(s))}</b></div></a>`; }).join('')}</div>`);
   },
   seance(id) {
     const s = seanceDe(id); if (!s) return P.seances();
     const v = C.validerSeance(E, s), p = (...k) => ['seances', id, ...k];
-    const cote = `<div class="pan pile"><div class="rang">${etiquette(s)}<span class="puce pousse">${s.etat === 'publiee' ? 'Publiée' : 'Brouillon'}</span></div>
-      <div><h3 style="margin-bottom:8px">Classes</h3><div class="choix">${E.classes.map(c => `<button aria-pressed="${s.classes.includes(c.id)}" ${act('affecter', id, c.id)}>${esc(c.nom)}</button>`).join('')}</div></div>
-      ${v.erreurs.concat(v.avis).map(e => `<span class="doux">${esc(e)}</span>`).join('')}
-      <button class="b ${s.etat === 'publiee' ? '' : 'plein'}" ${act('publier', id)}>${s.etat === 'publiee' ? 'Dépublier' : 'Publier'}</button>
-      <div class="rang"><button class="b" style="flex:1" ${act('dupliquer', id)}>${ic('copie')}Dupliquer</button><button class="b rond danger" aria-label="Supprimer la séance" ${act('supprimer', id)}>${ic('suppr')}</button></div></div>`;
-    let corps = `<div class="pan pile">${champ('Titre', saisie(p('titre'), s.titre, 'texte', 'maxlength="80"'))}${champ('Objectif', saisie(p('objectif'), s.objectif))}</div>`;
-    if (s.type === 'classique') {
-      corps += `<div class="pan pile">${seg('theme', Object.entries(C.THEMES).map(([k, t]) => [k, t.nom]), s.theme, 'large')}<div class="champs">${champ('Séries', saisie(p('series'), s.series, 'nombre', 'min="1" max="8"'))}${champ('Répétitions', saisie(p('reps'), s.reps, 'nombre', 'min="1" max="50"'))}${champ('Charge %', saisie(p('charge'), s.charge, 'nombre', 'min="10" max="100"'))}${champ('Repos (s)', saisie(p('repos'), s.repos, 'nombre', 'min="0" max="600" step="15"'))}</div></div>
-      <div class="pan pile">${inter(p('libre'), s.libre, "L'élève choisit ses ateliers")}${s.libre ? '' : s.ateliers.map((a, i) => atelierChoix(a, i, z => act('zoneS', id, i, z), `data-c="exoS" data-v="${esc(JSON.stringify([id, i]))}"`)).join('')}</div>`;
-    } else {
-      const f = C.FORMATS[s.format];
-      corps += `<div class="pan pile"><div class="champs">${champ('Format', liste(p('format'), Object.entries(C.FORMATS).map(([k, x]) => [k, x.nom]), s.format))}${champ('Durée (min)', saisie(p('duree'), s.duree, 'nombre', 'min="1" max="60"'))}${champ('Paramètre', saisie(p('parametre'), s.parametre))}</div>${inter(p('libre'), s.libre, "L'élève choisit ses exercices")}${inter(p('repsLibres'), s.repsLibres, "L'élève choisit ses répétitions")}</div>`;
-      corps += s.niveaux.map((n, i) => `<div class="pan pile"><div class="champs">${champ(`Niveau ${i + 1}`, saisie(p('niveaux', i, 'nom'), n.nom))}${champ('Coefficient', saisie(p('niveaux', i, 'coef'), n.coef, 'nombre', 'step="0.1" min="0.1" max="2"'))}${champ(f.ligne === 'Min' ? 'Minutes' : 'Tours', saisie(p('niveaux', i, 'tours'), n.tours, 'nombre', 'min="1" max="20"'))}</div>${s.libre ? '' : n.exos.map((x, j) => `<div class="rang" style="flex-wrap:nowrap"><input class="nu" style="width:74px;flex:none" aria-label="Répétitions" data-p="${esc(JSON.stringify(p('niveaux', i, 'exos', j, 'reps')))}" data-t="texte" value="${esc(x.reps)}" maxlength="12"><input class="nu" list="exos-c" aria-label="Exercice" data-c="exoC" data-v="${esc(JSON.stringify([id, i, j]))}" value="${esc(nomExo(x))}"></div>`).join('')}</div>`).join('');
-      corps += `<div class="rang"><button class="b" ${act('nbExos', id, 1)}>${ic('plus')}Exercice</button><button class="b" ${act('nbExos', id, -1)}>Retirer un exercice</button>${s.niveaux.length < 3 ? `<button class="b" ${act('nbNiv', id, 1)}>${ic('plus')}Niveau</button>` : ''}${s.niveaux.length > 1 ? `<button class="b" ${act('nbNiv', id, -1)}>Retirer un niveau</button>` : ''}</div><datalist id="exos-c">${E.exercices.filter(x => x.module === 'circuit').map(x => `<option value="${esc(x.nom)}">`).join('')}</datalist>`;
-    }
-    return coque('seances', tete(esc(titre(s)), '', '#/seances') + `<div class="deux"><div class="pile">${corps}</div>${cote}</div>`);
+    const haut = `<div class="tete"><a class="retour" href="#/seances" aria-label="Retour">${ic('retour')}</a><input class="titre gros" aria-label="Titre" placeholder="Titre" maxlength="80" data-p="${esc(JSON.stringify(p('titre')))}" data-t="texte" value="${esc(s.titre)}"><button class="b rond" aria-label="Dupliquer" ${act('dupliquer', id)}>${ic('copie')}</button><button class="b rond danger" aria-label="Supprimer la séance" ${act('supprimer', id)}>${ic('suppr')}</button><button class="b ${s.etat === 'publiee' ? '' : 'plein'}" ${act('publier', id)}>${s.etat === 'publiee' ? 'Dépublier' : 'Publier'}</button></div>
+      <div class="rang ligne"><div class="choix">${E.classes.map(c => `<button aria-pressed="${s.classes.includes(c.id)}" ${act('affecter', id, c.id)}>${esc(c.nom)}</button>`).join('')}</div><input class="nu but" aria-label="Objectif" placeholder="Objectif" data-p="${esc(JSON.stringify(p('objectif')))}" data-t="texte" value="${esc(s.objectif)}"></div>`;
+    let corps;
+    if (s.type === 'classique') corps = `<div class="themes">${Object.entries(C.THEMES).map(([k, t]) => `<button aria-pressed="${k === s.theme}" style="${coulTheme(k)}" ${act('theme', k)}><b class="gros">${t.nom}</b></button>`).join('')}</div>
+      <div class="pasx" style="${coulTheme(s.theme)}">${pas(p('series'), s.series, 1, 8, 1, 'Séries')}${pas(p('reps'), s.reps, 1, 50, 1, 'Répétitions')}${pas(p('charge'), s.charge, 10, 100, 5, 'Charge', '%')}${pas(p('repos'), s.repos, 0, 600, 15, 'Repos', 's')}</div>${v.avis.map(a => `<p class="avis">${esc(a)}</p>`).join('')}
+      <div class="rang ligne"><h2>Ateliers</h2><span class="pousse" style="width:250px">${inter(p('libre'), s.libre, "L'élève choisit")}</span></div>${s.libre ? '' : `<div class="trois">${s.ateliers.map((a, i) => { const x = exoDe(a.exo); return `<button class="atelier" ${act('choisir', ['S', id, i])}>${x ? image(x) + `<b class="gros">${esc(x.nom)}</b><span class="doux">${esc(a.zone)}</span>` : `<span class="im trou">${ic('plus')}</span><b class="gros">Atelier ${i + 1}</b>`}</button>`; }).join('')}</div>`}`;
+    else corps = `<div class="rang ligne">${seg('format', Object.entries(C.FORMATS).map(([k, f]) => [k, f.nom]), s.format)}<input class="nu but" aria-label="Paramètre qui change" placeholder="Ce qui change entre niveaux" data-p="${esc(JSON.stringify(p('parametre')))}" data-t="texte" value="${esc(s.parametre)}"></div>
+      <div class="pasx" style="--c:var(--p)">${pas(p('duree'), s.duree, 1, 60, 1, 'Durée', 'min')}<div>${inter(p('libre'), s.libre, "L'élève choisit ses exercices")}${inter(p('repsLibres'), s.repsLibres, "L'élève choisit ses répétitions")}</div></div>
+      <div class="trois">${s.niveaux.map((n, i) => `<section class="niveau"><input class="titre gros" aria-label="Nom du niveau ${i + 1}" data-p="${esc(JSON.stringify(p('niveaux', i, 'nom')))}" data-t="texte" value="${esc(n.nom)}"><div class="deuxpas">${pas(p('niveaux', i, 'tours'), n.tours, 1, 20, 1, C.FORMATS[s.format].ligne === 'Min' ? 'Minutes' : 'Tours')}${pas(p('niveaux', i, 'coef'), n.coef, .1, 2, .1, 'Coef.')}</div>${s.libre ? '' : n.exos.map((x, j) => `<div class="lexo"><input class="num" aria-label="Répétitions" placeholder="?" maxlength="12" data-p="${esc(JSON.stringify(p('niveaux', i, 'exos', j, 'reps')))}" data-t="texte" value="${esc(x.reps)}"><button ${act('choisir', ['C', id, i, j])}>${image(exoDe(x.exo), 'mini')}<b>${esc(nomExo(x)) || 'Exercice'}</b></button></div>`).join('')}</section>`).join('')}</div>
+      <div class="rang ligne"><button class="b" ${act('nbExos', id, 1)}>${ic('plus')}Exercice</button><button class="b" ${act('nbExos', id, -1)}>− Exercice</button>${s.niveaux.length < 3 ? `<button class="b" ${act('nbNiv', id, 1)}>${ic('plus')}Niveau</button>` : ''}${s.niveaux.length > 1 ? `<button class="b" ${act('nbNiv', id, -1)}>− Niveau</button>` : ''}</div>`;
+    return coque('seances', haut + corps);
   },
-  exos() { return coque('exos', tete('Exercices', `<button class="b plein" ${act('exo')}>${ic('plus')}Exercice</button>`) + bibliotheque()); },
+  exos() { return coque('exos', tete('Exercices', `${seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre)}<button class="b plein" ${act('exo')}>${ic('plus')}Exercice</button>`) + bibliotheque()); },
   cours() { return coque('cours', tete('Cours') + cours(true)); },
   designs() {
-    return coque('designs', tete('Designs', `<button class="b plein" ${act('design')}>${ic('plus')}Design</button>`) + `<div class="grille">${E.designs.map(d => `<div class="pile" style="gap:8px">${apercu(d)}<div class="rang"><button class="b" ${act('design', d.id)}>${ic('edit')}Modifier</button>${d.auteur === 'ia' ? '<span class="puce">IA</span>' : ''}<span class="doux pousse">${E.classes.filter(c => c.design === d.id).map(c => esc(c.nom)).join(', ')}</span></div></div>`).join('')}</div>`);
+    return coque('designs', tete('Designs', `<button class="b plein" ${act('design')}>${ic('plus')}Design</button>`) + `<div class="cartes">${E.designs.map(d => `<div class="undesign"><button aria-label="Modifier ${esc(d.nom)}" ${act('design', d.id)}>${apercu(d)}</button><div class="choix">${E.classes.map(c => `<button aria-pressed="${c.design === d.id}" ${act('poser', ['classes', c.id, 'design'], d.id)}>${esc(c.nom)}</button>`).join('')}</div></div>`).join('')}</div>`);
   },
   ia() {
     const b = E.seances.filter(s => s.auteur === 'ia' && s.etat === 'brouillon'), racine = document.body.dataset.racine || decodeURIComponent(location.pathname).replace(/^\/(?=[A-Z]:)/i, '').replace(/\/design\/.*$/, ''), commande = `claude mcp add --scope user carnet-muscu -- node "${racine}/src/mcp.mjs"`;
-    return coque('ia', tete('IA', `<span class="puce"><span style="width:9px;height:9px;border-radius:50%;background:${EN_LIGNE ? 'var(--ok)' : 'var(--doux)'}"></span>${EN_LIGNE ? 'Connectée' : 'Hors ligne'}</span>`) + `<div class="deux"><div class="pile"><h2>À relire</h2>${b.length ? b.map(s => `<div class="pan rang">${etiquette(s)}<b>${esc(titre(s))}</b><span class="rang pousse"><a class="b" href="#/seance/${s.id}">Ouvrir</a><button class="b plein" ${act('publier', s.id)}>Publier</button></span></div>`).join('') : '<div class="pan vide">Rien à relire</div>'}
-    <h2 style="margin-top:10px">Journal</h2>${E.journal.length ? `<div class="defile"><table>${E.journal.slice(-30).reverse().map(j => `<tr><td class="num doux" style="width:110px">${new Date(j.date).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(j.texte)}</td></tr>`).join('')}</table></div>` : '<div class="pan vide">Vide</div>'}</div>
-    <div class="pile"><div class="pan"><h2 style="margin-bottom:8px">Accès</h2>${inter(['ia', 'seances'], E.ia.seances, 'Séances')}${inter(['ia', 'design'], E.ia.design, 'Designs')}${inter(['ia', 'eleves'], E.ia.eleves, 'Prénoms des élèves')}</div><div class="pan pile"><h2>Connexion</h2><code>${esc(commande)}</code><button class="b" ${act('copier', commande)}>${ic('copie')}Copier</button></div></div></div>`);
+    return coque('ia', tete('IA', `<span class="etat ${EN_LIGNE ? 'on' : ''}">${EN_LIGNE ? 'Connectée' : 'Hors ligne'}</span>`) + `<div class="deux"><div>${b.length ? b.map(s => { const x = exosDe(s).slice(0, 3); return `<div class="arelire" style="${coulSeance(s)}"><div class="mos">${x.length ? x.map(y => image(y)).join('') : `<span class="libre">${ic('eleve')}Au choix</span>`}</div><div class="rang"><div><small>${famille(s)}</small><b class="gros">${esc(titre(s))}</b></div><span class="rang pousse"><a class="b" href="#/seance/${s.id}">Ouvrir</a><button class="b plein" ${act('publier', s.id)}>Publier</button></span></div></div>`; }).join('') : vide('Rien à relire')}
+    ${E.journal.length ? `<ul class="journal">${E.journal.slice(-12).reverse().map(j => `<li><span class="num doux">${new Date(j.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>${esc(j.texte)}</li>`).join('')}</ul>` : ''}</div>
+    <div class="bloc"><h2>Elle peut</h2>${inter(['ia', 'seances'], E.ia.seances, 'Créer des séances')}${inter(['ia', 'design'], E.ia.design, 'Créer des designs')}${inter(['ia', 'eleves'], E.ia.eleves, 'Voir les prénoms')}<button class="b" title="${esc(commande)}" ${act('copier', commande)}>${ic('copie')}Commande MCP</button></div></div>`);
   },
 };
 
-/* ---------- morceaux communs prof et élève ---------- */
-const atelierChoix = (a, i, zone, exo) => `<div class="pile" style="gap:8px"><h3>Atelier ${i + 1}</h3><div class="choix">${C.ZONES.map(z => `<button aria-pressed="${a?.zone === z}" ${zone(z)}>${z}</button>`).join('')}</div>${a?.zone ? `<select class="nu" aria-label="Exercice" ${exo}>${opts(E.exercices.filter(x => x.module === 'classique' && x.zone === a.zone).map(x => [x.id, x.nom + (x.dur ? ' ' + '•'.repeat(x.dur) : '')]), a.exo, 'Exercice…')}</select>` : ''}</div>`;
-
-function seancesEleve(id, vers) {
-  const c = C.classeDe(E, id), l = C.seancesDe(E, c.id), pts = C.pointsEleve(E, id), n = C.palier(pts);
-  const tot = l.some(s => s.type === 'circuit') ? `<div class="pan rang"><div class="score"><span class="gros num">${pts}</span><b>pts</b></div><div class="pousse" style="width:150px">${barre(n, 4, '--c:var(--a)')}</div></div>` : '';
-  return `<div class="pile">${tot}${l.map(s => { const k = E.carnets[`${id}/${s.id}`]; return `<a class="pan carte" href="${vers}${s.id}"><div class="rang">${etiquette(s)}${k && s.type === 'circuit' ? `<b class="pousse num">${C.pointsCircuit(s, k).total} pts</b>` : ''}</div><h2>${esc(titre(s))}</h2>${barre(...disques(s, k), coulSeance(s, k))}</a>`; }).join('') || '<div class="pan vide">Aucune séance</div>'}</div>`;
+/* ---------- carnet de l'élève : une chose à la fois ---------- */
+function joueur(id, s) {
+  const cle = `${id}/${s.id}`, c = E.carnets[cle] || {};
+  return `<div class="jeu" style="${coulSeance(s, c)}">${s.type === 'classique' ? jeuMachines(id, s, c, cle) : jeuCircuit(id, s, c, cle)}</div>`;
 }
-function ressentis(type, val, cle) {
-  return Object.entries(C.RESSENTIS[type]).map(([k, [nom, mots]]) => `<div><h3 style="margin-bottom:6px">${nom}</h3><div class="choix r">${mots.map((m, i) => `<button aria-pressed="${val?.[k] === i}" style="--k:${['#F5988F', '#FFB877', '#FFDB70', '#A9DDB0', '#7FD0A0'][mots.length === 5 ? i : i + (i === 3 ? 1 : 0)]}" ${act('poser', [...cle, k], val?.[k] === i ? null : i)}>${m}</button>`).join('')}</div></div>`).join('');
+const repos = cle => `<div class="repos"><span class="rond-chrono" data-anneau="${chrono.total}"><b class="gros num" data-chrono="${cle}">${mmss(resteChrono())}</b><span>Repos</span></span><button class="b gr" ${act('zero')}>Passer</button></div>`;
+function jeuMachines(id, s, c, cle) {
+  const j = jeu(cle), d = reglage(s, c), p = (...k) => ['carnets', cle, ...k];
+  if (s.libre && (j.vue === 'theme' || (!c.theme && !c.ateliers))) return `<div class="themes haut3">${Object.entries(C.THEMES).map(([k, t]) => { const r = k === s.theme ? s : t.defaut; return `<button style="${coulTheme(k)}" class="fort" ${act('themeEleve', cle, k)}><b class="gros">${t.nom}</b><span class="num">${r.series} × ${r.reps}</span><span class="num">${r.charge} %</span></button>`; }).join('')}</div>`;
+  if (j.vue === 'reglages') return `<div class="pasx un">${pas(p('series'), d.series, 1, 8, 1, 'Séries')}${pas(p('reps'), d.reps, 1, 50, 1, 'Répétitions')}${pas(p('charge'), d.charge, 10, 100, 5, 'Charge', '%')}${pas(p('repos'), d.repos, 0, 600, 15, 'Repos', 's')}</div><button class="b" ${act('jeu', cle, { vue: 'theme' })}>Changer de thème</button><button class="b fort gr" ${act('jeu', cle, { vue: '' })}>C'est bon</button>`;
+  if (chrono.cle === cle && chrono.fin) return repos(cle);
+  const ats = range(3).map(i => ({ ...(s.libre ? {} : s.ateliers[i]), ...(c.ateliers?.[i] || {}) }));
+  const Q = ['psy', 'mus', 'car', 'modif'], etape = a => !a.exo ? 'choix' : range(d.series).some(k => !serieFaite(a, k)) ? 'serie' : Q.find(k => a[k] == null) || 'fini';
+  let i = j.at ?? ats.findIndex(a => etape(a) !== 'fini');
+  if (i < 0) return recap(id, s, c);
+  const a = ats[i], x = exoDe(a.exo), e = etape(a), fini = k => serieFaite(a, k), k = j.k ?? range(d.series).find(n => !fini(n)), rm = E.permis[id]?.[a.exo]?.rm;
+  const tete3 = `<div class="etapes">${ats.map((y, n) => `<button aria-label="Atelier ${n + 1}" aria-pressed="${n === i}" class="${etape(y) === 'fini' ? 'ok' : ''}" ${act('jeu', cle, { at: n, k: null, corr: null })}>${etape(y) === 'fini' ? ic('ok') : n + 1}</button>`).join('')}${s.libre ? `<button class="reg" aria-label="Réglages" ${act('jeu', cle, { vue: 'reglages' })}>${ic('regler')}</button>` : ''}</div>`;
+  if (!x) return `${tete3}<button class="grandtrou" ${act('choisir', ['E', cle, i])}>${ic('plus')}<b class="gros">Choisis ton exercice</b></button>`;
+  const series = `<div class="series">${range(d.series).map(n => { const r = a.series?.[n] || []; return `<button aria-label="Série ${n + 1}" aria-pressed="${n === k}" class="${fini(n) ? r.includes(0) ? 'mi' : 'ok' : ''}" ${act('jeu', cle, { at: j.at ?? null, k: n, corr: fini(n) ? [...r] : null })}>${n + 1}</button>`; }).join('')}</div>`;
+  if (j.corr) return `${tete3}<h2 class="centre">Série ${k + 1}</h2><div class="corr">${C.CRITERES.map((n, m) => `<button aria-pressed="${!!j.corr[m]}" ${act('jeu', cle, { corr: j.corr.map((v, q) => q === m ? +!v : v) })}>${ic('c' + m)}<span><b>${n}</b><small>${esc(x.criteres[m])}</small></span><i>${j.corr[m] ? ic('ok') : '✕'}</i></button>`).join('')}</div><button class="b fort gr" ${act('serie', cle, i, k, null)}>Valider</button>`;
+  if (Q.includes(e) && j.k == null) {
+    const mots = e === 'modif' ? C.MODIFS : C.RESSENTIS.classique[e][1];
+    return `${tete3}${question(e === 'modif' ? 'À changer ?' : { psy: 'Dans la tête ?', mus: 'Les muscles ?', car: 'Le cœur ?' }[e], mots, m => act('poserA', cle, i, e, m), e !== 'modif')}`;
+  }
+  const carte = `<button class="scene" ${act('fiche', x.id)}>${image(x)}<b class="gros">${esc(x.nom)}</b></button>${rm ? `<div class="charge num"><b class="gros">${C.chargeDeTravail(rm, d.charge)}<small>kg</small></b><i>×</i><b class="gros">${d.reps}</b></div>` : `<div class="charge num"><button class="b" ${act('max', id, x.id)}>Ma charge max</button><i>×</i><b class="gros">${d.reps}</b></div>`}${series}`;
+  if (e === 'fini') return `${tete3}${carte}<button class="b fort gr" ${act('jeu', cle, { at: null, k: null })}>Suite</button>`;
+  return `${tete3}${carte}<button class="b fort gr" ${act('serie', cle, i, k, [1, 1, 1, 1, 1])}>${ic('ok')}Série ${k + 1} réussie</button><button class="b" ${act('jeu', cle, { corr: [1, 1, 1, 1, 1], k })}>À corriger</button>${s.libre && !a.series ? `<button class="b sans" ${act('choisir', ['E', cle, i])}>Changer d'exercice</button>` : ''}`;
 }
-const horloge = (cle, sec) => {
-  const ici = chrono.cle === cle, r = ici ? resteChrono() : sec;
-  return `<div class="pan chrono"><span class="gros num" data-chrono="${cle}">${mmss(r)}</span><button class="b plein rond pousse" aria-label="${ici && chrono.fin ? 'Pause' : 'Démarrer'}" ${act('chrono', cle, sec)}>${ic(ici && chrono.fin ? 'pause' : 'lire')}</button><button class="b rond" aria-label="Remettre à zéro" ${act('zero')}>${ic('zero')}</button></div>`;
-};
-const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const resteChrono = () => chrono.fin ? Math.max(0, Math.ceil((chrono.fin - Date.now()) / 1000)) : chrono.reste;
-
-function carnet(id, s) {
-  const cle = `${id}/${s.id}`, c = E.carnets[cle] || {}, p = (...k) => ['carnets', cle, ...k];
+/** Un tour est complet quand toutes ses cases le sont. */
+const casesDe = (s, niv, l) => { const f = C.FORMATS[s.format], n = niv.exos.length; return [...range(n).filter(e => !f.alterne || l % n === e).map(String), ...(f.recup ? ['r'] : [])]; };
+function jeuCircuit(id, s, c, cle) {
+  const j = jeu(cle), f = C.FORMATS[s.format], p = (...k) => ['carnets', cle, ...k];
+  if (s.niveaux.length > 1 && (c.niveau == null || j.vue === 'niveau')) return `<div class="themes haut3">${s.niveaux.map((n, i) => `<button class="fort" style="--c:var(--${['endurance', 'volume', 'force'][i]})" ${act('niveau', cle, i)}><b class="gros">${esc(n.nom)}</b><span class="num">${n.exos.map(x => `${esc(x.reps)} ${esc(nomExo(x))}`).join('<br>')}</span></button>`).join('')}</div>`;
+  const niv = s.niveaux[c.niveau ?? 0] || s.niveaux[0], n = niv.exos.length, exo = q => ({ ...niv.exos[q], ...(c.exos?.[q] || {}) });
+  const manque = (s.libre || s.repsLibres) && range(n).some(q => !exo(q).reps || !nomExo(exo(q)));
+  if (manque || j.vue === 'compose') return `<div class="compose">${range(n).map(q => `<div class="lexo"><input class="num" aria-label="Répétitions" placeholder="Rép." maxlength="12" data-p="${esc(JSON.stringify(p('exos', q, 'reps')))}" data-t="texte" value="${esc(exo(q).reps)}"><button ${s.libre ? act('choisir', ['X', cle, q]) : 'disabled'}>${nomExo(exo(q)) ? image(exoDe(exo(q).exo), 'mini') : `<span class="im mini trou">${ic('plus')}</span>`}<b>${esc(nomExo(exo(q))) || 'Exercice ' + (q + 1)}</b></button>${s.libre ? `<select class="nu" aria-label="Effet recherché" data-p="${esc(JSON.stringify(p('exos', q, 'effet')))}" data-t="texte">${opts(['mus', 'res', 'car'].flatMap(k => C.RESSENTIS.circuit[k][1].map(m => `${C.RESSENTIS.circuit[k][0]} : ${m}`)), exo(q).effet, 'Effet recherché')}</select>` : ''}</div>`).join('')}</div><button class="b fort gr" ${manque ? 'disabled' : ''} ${act('jeu', cle, { vue: '' })}>C'est parti</button>`;
+  const plein = l => casesDe(s, niv, l).every(k => c.cases?.[`${l}-${k}`]), B = ['psy', 'res', 'mus', 'car'], reste = B.find(k => c.bilan?.[k] == null), tout = range(niv.tours).every(plein);
+  if (!j.reprise && (j.fin || tout || !reste)) return reste ? question({ psy: 'Dans la tête ?', res: 'Le souffle ?', mus: 'Les muscles ?', car: 'Le cœur ?' }[reste], C.RESSENTIS.circuit[reste][1], m => act('poser', p('bilan', reste), m)) : `${recap(id, s, c)}<button class="b" ${act('jeu', cle, { reprise: true })}>Reprendre</button>`;
+  const l = Math.min(niv.tours - 1, j.l ?? Math.max(0, range(niv.tours).findIndex(q => !plein(q)))), r = C.pointsCircuit(s, c), ici = chrono.cle === cle;
+  return `<div class="tableau"><button class="temps" aria-label="${ici && chrono.fin ? 'Pause' : 'Démarrer'}" ${act('chrono', cle, s.duree * 60)}>${ic(ici && chrono.fin ? 'pause' : 'lire')}<b class="gros num" data-chrono="${cle}">${mmss(ici ? resteChrono() : s.duree * 60)}</b></button><div class="pts"><b class="gros num">${String(r.total).replace('.', ',')}</b> pts</div></div>
+  <h2 class="centre">${f.ligne === 'Min' ? 'Minute' : 'Tour'} ${l + 1}</h2>
+  <div class="lignes">${range(n).filter(q => !f.alterne || l % n === q).map(q => { const v = c.cases?.[`${l}-${q}`], x = exo(q); return `<div class="ex ${v === 'ok' ? 'ok' : v ? 'ko' : ''}"><button aria-pressed="${v === 'ok'}" aria-label="${esc(nomExo(x))} réussi" ${act('case', cle, l, String(q), v === 'ok' ? null : 'ok')}><b class="gros num">${esc(x.reps)}</b>${exoDe(x.exo)?.img ? image(exoDe(x.exo), 'mini') : ''}<span>${esc(nomExo(x))}</span>${v === 'ok' ? ic('ok') : ''}</button><button class="rate" aria-label="${esc(nomExo(x))} raté" ${act('jeu', cle, { rate: j.rate === `${l}-${q}` ? null : `${l}-${q}` })}>✕</button>${j.rate === `${l}-${q}` ? `<div class="pourquoi">${Object.entries(C.NOREP).map(([k, t]) => `<button aria-pressed="${v === k}" ${act('case', cle, l, String(q), k)}>${t}</button>`).join('')}</div>` : ''}</div>`; }).join('')}
+  ${f.recup ? `<div class="recup"><span>Récup</span>${C.RECUPS.map(t => `<button aria-pressed="${c.cases?.[`${l}-r`] === t}" ${act('case', cle, l, 'r', t)}>${t}</button>`).join('')}</div>` : f.chrono ? `<label class="recup"><span>Temps</span><input class="nu num" placeholder="0:00" maxlength="6" data-p="${esc(JSON.stringify(p('cases', `${l}-r`)))}" data-t="texte" value="${esc(c.cases?.[`${l}-r`])}"></label>` : ''}</div>
+  <div class="tours">${range(niv.tours).map(q => `<button aria-label="${f.ligne} ${q + 1}" aria-pressed="${q === l}" class="${plein(q) ? casesDe(s, niv, q).some(k => C.NOREP[c.cases[`${q}-${k}`]]) ? 'mi' : 'ok' : ''}" ${act('jeu', cle, { l: q, rate: null })}>${q + 1}</button>`).join('')}</div>
+  <div class="rang bout"><select class="nu" aria-label="Coach" data-p="${esc(JSON.stringify(p('coach')))}" data-t="texte">${opts(C.classeDe(E, id).eleves.filter(x => x.id !== id).map(x => x.prenom), c.coach, 'Coach')}</select>${s.niveaux.length > 1 ? `<button class="b" ${act('jeu', cle, { vue: 'niveau' })}>${esc(niv.nom)}</button>` : s.libre || s.repsLibres ? `<button class="b" ${act('jeu', cle, { vue: 'compose' })}>Exercices</button>` : ''}<button class="b pousse" ${act('jeu', cle, { fin: true, reprise: false })}>Terminer</button></div>`;
+}
+const puces = (type, v) => Object.entries(C.RESSENTIS[type]).filter(([k]) => v?.[k] != null).map(([k, [, m]]) => `<span class="puce" style="background:${ton(v[k], m.length)};color:#15222E">${m[v[k]]}</span>`).join('');
+/** Résumé d'une séance : ce que le prof lit, et l'écran de fin de l'élève. */
+function recap(id, s, c) {
   if (s.type === 'classique') {
-    const th = c.theme || s.theme, d = { ...C.THEMES[th].defaut, ...(th === s.theme ? s : {}), ...Object.fromEntries(['series', 'reps', 'charge', 'repos'].filter(k => c[k] != null).map(k => [k, c[k]])) };
-    const reglages = s.libre ? `<div class="pan pile">${`<div class="seg large">${Object.entries(C.THEMES).map(([k, t]) => `<button aria-pressed="${k === th}" ${act('themeEleve', cle, k)}>${t.nom}</button>`).join('')}</div>`}<div class="champs" style="grid-template-columns:repeat(4,1fr)">${[['series', 'Séries', 8], ['reps', 'Répét.', 50], ['charge', 'Charge %', 100], ['repos', 'Repos s', 600]].map(([k, t, m]) => champ(t, saisie(p(k), d[k], 'nombre', `min="${k === 'repos' ? 0 : 1}" max="${m}"`))).join('')}</div></div>`
-      : `<div class="pan rang" style="justify-content:space-between">${[[d.series, 'séries'], [d.reps, 'répét.'], [d.charge + ' %', 'charge'], [min(d.repos), 'repos']].map(([a, b]) => `<div><div class="gros num" style="font-size:20px">${a}</div><span class="doux">${b}</span></div>`).join('')}</div>`;
-    return `<div class="pile">${barre(...disques({ ...s, series: d.series }, c), coulTheme(th))}${reglages}${horloge(cle, d.repos)}${range(3).map(i => {
-      const a = { ...(s.libre ? {} : s.ateliers[i]), ...(c.ateliers?.[i] || {}) }, x = exoDe(a.exo), rm = E.permis[id]?.[a.exo]?.rm;
-      return `<div class="pan pile">${s.libre ? atelierChoix(a, i, z => act('zoneE', cle, i, z), `data-c="exoE" data-v="${esc(JSON.stringify([cle, i]))}"`) : `<h3>Atelier ${i + 1}</h3>`}${x ? `<button class="exo" ${act('fiche', x.id)}>${vig(x)}<span><b class="gros" style="font-size:18px">${esc(x.nom)}</b><br><span class="doux">${esc(x.muscles.join(', '))}</span></span></button><div class="rang"><span class="gros num kg">${rm ? C.chargeDeTravail(rm, d.charge) + ' kg' : ''}</span>${rm ? `<span class="doux">${d.charge} % de ${rm} kg</span>` : `<button class="b" ${act('max', id, x.id)}>Ma charge max</button>`}</div>
-      <div class="crit"><span></span>${['Posture', 'Ampli.', 'Rythme', 'Respi.', 'Symét.'].map(t => `<span>${t}</span>`).join('')}${range(d.series).map(k => `<span class="s">Série ${k + 1}</span>${range(5).map(m => bouton(a.series?.[k]?.[m], `${C.CRITERES[m]}, série ${k + 1}`, 'critere', cle, i, k, m)).join('')}`).join('')}</div>
-      ${ressentis('classique', a, p('ateliers', i))}<div><h3 style="margin-bottom:6px">À modifier</h3><div class="choix">${C.MODIFS.map((m, k) => `<button aria-pressed="${a.modif === k}" ${act('poser', p('ateliers', i, 'modif'), a.modif === k ? null : k)}>${m}</button>`).join('')}</div></div>` : ''}</div>`;
+    const d = reglage(s, c);
+    return `<div class="recap" style="${coulTheme(d.theme)}"><div class="fin"><small>${C.THEMES[d.theme].nom} · ${d.series} × ${d.reps} à ${d.charge} %</small><b class="gros">${esc(titre(s))}</b>${barre(...disques(s, c), '--c:#fff;--s:transparent;--t:#fff')}</div>${range(3).map(i => {
+      const a = { ...(s.libre ? {} : s.ateliers[i]), ...(c.ateliers?.[i] || {}) }, x = exoDe(a.exo), rm = E.permis[id]?.[a.exo]?.rm; if (!x) return '';
+      const rates = C.CRITERES.map((n, m) => [n, (a.series || []).filter(r => r?.[m] === 0).length]).filter(r => r[1]);
+      return `<section>${image(x)}<div><b class="gros">${esc(x.nom)}</b>${rm ? `<span class="num doux">${C.chargeDeTravail(rm, d.charge)} kg</span>` : ''}<div class="series petit">${range(d.series).map(n => `<i class="${serieFaite(a, n) ? a.series[n].includes(0) ? 'mi' : 'ok' : ''}">${n + 1}</i>`).join('')}</div>${rates.length ? `<p class="non">${rates.map(([n, q]) => `${n}${q > 1 ? ' ×' + q : ''}`).join(', ')}</p>` : ''}<div class="rang serre">${puces('classique', a)}${a.modif != null && a.modif < 4 ? `<span class="puce">Changer ${C.MODIFS[a.modif].toLowerCase()}</span>` : ''}</div></div></section>`;
     }).join('')}</div>`;
   }
-  const f = C.FORMATS[s.format], ni = c.niveau ?? 0, niv = s.niveaux[ni] || s.niveaux[0], r = C.pointsCircuit(s, c), n = niv.exos.length, col = f.recup || f.chrono;
-  const exo = j => ({ ...niv.exos[j], ...(c.exos?.[j] || {}) }), cl = C.classeDe(E, id);
-  return `<div class="pile">${barre(...disques(s, c), '--c:var(--p)')}
-  <div class="pan rang"><div class="score"><span class="gros num">${r.total}</span><b>pts</b></div><div class="pousse doux num" style="text-align:right">${r.pts} + ${r.bonus} bonus × ${String(r.coef).replace('.', ',')}<br>${r.norep} no rep</div></div>
-  ${horloge(cle, s.duree * 60)}
-  <div class="pan pile">${s.niveaux.length > 1 ? `<div class="seg large">${s.niveaux.map((x, i) => `<button aria-pressed="${i === ni}" ${act('poser', p('niveau'), i)}>${esc(x.nom)}</button>`).join('')}</div>` : ''}${champ('Coach', liste(p('coach'), cl.eleves.filter(x => x.id !== id).map(x => x.prenom), c.coach, 'Personne'))}
-  ${s.libre || s.repsLibres ? range(n).map(j => `<div class="pile" style="gap:6px"><div class="rang" style="flex-wrap:nowrap"><input class="nu" style="width:74px;flex:none" aria-label="Répétitions" placeholder="Rép." maxlength="12" data-p="${esc(JSON.stringify(p('exos', j, 'reps')))}" data-t="texte" value="${esc(exo(j).reps)}">${s.libre ? `<select class="nu" aria-label="Exercice" data-p="${esc(JSON.stringify(p('exos', j, 'exo')))}" data-t="texte"><option value="">Exercice…</option>${C.FAMILLES.map(z => `<optgroup label="${z}">${opts(E.exercices.filter(x => x.module === 'circuit' && x.zone === z).map(x => [x.id, x.nom]), exo(j).exo)}</optgroup>`).join('')}</select>` : `<b>${esc(nomExo(exo(j)))}</b>`}</div>${s.libre ? `<select class="nu" aria-label="Effet recherché" data-p="${esc(JSON.stringify(p('exos', j, 'effet')))}" data-t="texte">${opts(['mus', 'res', 'car'].flatMap(k => C.RESSENTIS.circuit[k][1].map(m => `${C.RESSENTIS.circuit[k][0]} : ${m}`)), exo(j).effet, 'Effet recherché…')}</select>` : ''}</div>`).join('') : ''}</div>
-  <div class="pan circuit" style="grid-template-columns:34px repeat(${n},minmax(0,1fr))${col ? ' minmax(0,1fr)' : ''}"><span></span>${range(n).map(j => `<button class="t" ${exo(j).exo ? act('fiche', exo(j).exo) : ''}><b class="num">${esc(exo(j).reps || '?')}</b>${esc(nomExo(exo(j)) || 'Exercice ' + (j + 1))}</button>`).join('')}${col ? `<span class="t">${f.recup ? 'Récup' : 'Chrono'}</span>` : ''}
-  ${range(niv.tours).map(l => `<b class="num">${l + 1}</b>${range(n).map(j => f.alterne && l % n !== j ? '<span></span>' : bouton(c.cases?.[`${l}-${j}`], `${f.ligne} ${l + 1}, ${nomExo(exo(j))}`, 'case', cle, `${l}-${j}`)).join('')}${f.recup ? `<select class="nu" style="padding:0 3px;font-size:13px" aria-label="Récupération, minute ${l + 1}" data-p="${esc(JSON.stringify(p('cases', `${l}-r`)))}" data-t="texte">${opts(C.RECUPS, c.cases?.[`${l}-r`], '')}</select>` : f.chrono ? `<input class="nu num" style="padding:0 6px" placeholder="0:00" maxlength="6" aria-label="Temps, tour ${l + 1}" data-p="${esc(JSON.stringify(p('cases', `${l}-r`)))}" data-t="texte" value="${esc(c.cases?.[`${l}-r`])}">` : ''}`).join('')}</div>
-  <div class="pan pile">${ressentis('circuit', c.bilan, p('bilan'))}</div></div>`;
+  const niv = s.niveaux[c.niveau ?? 0] || s.niveaux[0], r = C.pointsCircuit(s, c), n = niv.exos.length, exo = q => ({ ...niv.exos[q], ...(c.exos?.[q] || {}) });
+  return `<div class="recap"><div class="fin" style="--c:var(--p);--sc:var(--sp)"><small>${famille(s)} · ${esc(niv.nom)}${c.coach ? ' · Coach ' + esc(c.coach) : ''}</small><b class="gros enorme num">${String(r.total).replace('.', ',')}<small> pts</small></b><small class="num">${r.pts} + ${r.bonus} bonus × ${String(r.coef).replace('.', ',')}</small></div>
+  <div class="chaleur">${range(n).map(q => `<div><span>${esc(nomExo(exo(q)))}</span><em>${range(niv.tours).map(l => { const v = c.cases?.[`${l}-${q}`]; return `<i class="${v === 'ok' ? 'ok' : v ? 'ko' : ''}" title="${C.NOREP[v] || ''}">${v && v !== 'ok' ? C.NOREP[v][0] : ''}</i>`; }).join('')}</em></div>`).join('')}</div><div class="rang serre">${puces('circuit', c.bilan)}</div></div>`;
 }
-const COURT = { pos: 'POS', ampl: 'AMPL', ryth: 'RYTH', sym: 'SYM' };
-const bouton = (v, nom, ...a) => `<button class="v ${v === 1 || v === 'ok' ? 'ok' : v === 0 || C.NOREP[v] ? 'ko' : ''}" aria-label="${esc(nom)} : ${v === 1 || v === 'ok' ? 'réussi' : C.NOREP[v] || (v === 0 ? 'à revoir' : 'vide')}" ${act(...a)}>${v === 1 || v === 'ok' ? ic('ok') : v === 0 ? '✕' : COURT[v] || ''}</button>`;
+function seancesEleve(id, vers) {
+  const l = C.seancesDe(E, C.classeDe(E, id).id), k = s => E.carnets[`${id}/${s.id}`], reste = l.filter(s => !fini(s, k(s))), une = reste[0], pts = C.pointsEleve(E, id);
+  if (!l.length) return vide('Aucune séance');
+  const ligne = (s, ok) => `<a class="lig" href="${vers}${s.id}" style="${coulSeance(s, k(s))}"><i>${ok ? ic('ok') : ''}</i><b>${esc(titre(s))}</b><span class="num">${k(s) && s.type === 'circuit' ? C.pointsCircuit(s, k(s)).total + ' pts' : famille(s)}</span></a>`;
+  const x = une ? exosDe(une).slice(0, 3) : [];
+  return `${une ? `<a class="une" href="${vers}${une.id}" style="${coulSeance(une, k(une))}"><small>${famille(une)}</small><b class="gros">${esc(titre(une))}</b>${x.length ? `<div class="mos">${x.map(y => image(y)).join('')}</div>` : barre(...disques(une, k(une)), '--c:#fff;--s:transparent;--t:#fff')}<span class="b">${k(une) ? 'Continuer' : 'Commencer'}</span></a>` : ''}
+  ${l.some(s => s.type === 'circuit') ? `<div class="palier"><b class="gros num">${String(pts).replace('.', ',')}<small> pts</small></b><div>${range(4).map(i => `<i class="${C.palier(pts) > i ? 'on' : ''}">${C.PALIERS[i]}</i>`).join('')}</div></div>` : ''}
+  <div class="liste">${reste.slice(1).map(s => ligne(s)).join('')}${l.filter(s => fini(s, k(s))).map(s => ligne(s, true)).join('')}</div>`;
+}
+const fini = (s, c) => !!c && (s.type === 'classique' ? fait(s, c) : Object.keys(C.RESSENTIS.circuit).every(k => c.bilan?.[k] != null));
 
-function permis(id) {
+function permis(id, vers) {
   const mien = E.permis[id] || {}, l = Object.keys(mien).map(exoDe).filter(Boolean);
-  return `<div class="pile"><select class="nu" aria-label="Ajouter un exercice" data-c="permis+" data-v="${esc(JSON.stringify([id]))}"><option value="">+ Exercice</option>${C.ZONES.slice(0, 4).map(z => `<optgroup label="${z}">${opts(E.exercices.filter(x => x.module === 'classique' && x.zone === z && !mien[x.id]).map(x => [x.id, x.nom]))}</optgroup>`).join('')}</select>${l.map(x => {
-    const m = mien[x.id];
-    return `<div class="pan pile"><div class="exo">${vig(x)}<div class="pile" style="gap:8px"><b class="gros" style="font-size:18px">${esc(x.nom)}</b><div class="rang">${C.permisValide(m) ? `<span class="sceau">${ic('permis')}Permis validé</span>` : '<span class="doux">À valider</span>'}<button class="b pousse num" ${act('max', id, x.id)}>${m.rm ? m.rm + ' kg max' : 'Charge max'}</button></div></div></div>
-    ${C.CRITERES.map((n, i) => `<div class="rang" style="flex-wrap:nowrap"><div style="flex:1"><h3>${n}</h3><span class="doux">${esc(x.criteres[i])}</span></div><div style="width:52px;flex:none">${bouton(m.crit?.[i], n, 'permis', id, x.id, i)}</div></div>`).join('')}</div>`;
-  }).join('')}</div>`;
+  return `<div class="tuiles">${l.map(x => { const m = mien[x.id], ok = C.permisValide(m); return `<a class="tuile ${ok ? 'permis' : ''}" href="${vers}${x.id}">${image(x)}<b>${esc(x.nom)}</b><span class="num">${ok ? ic('permis') : ''}${m.rm ? m.rm + ' kg' : ''}</span></a>`; }).join('')}<button class="tuile trou" ${act('choisir', ['P', id])}>${ic('plus')}<b>Permis</b></button></div>`;
+}
+function unPermis(id, xid) {
+  const x = exoDe(xid), m = E.permis[id]?.[xid] || { crit: [] }, ok = C.permisValide(m);
+  return `<div class="jeu" style="--c:var(--ok)"><div class="scene">${image(x)}<b class="gros">${esc(x.nom)}</b></div><button class="maxi" ${act('max', id, xid)}><b class="gros num">${m.rm || '?'}<small>kg max</small></b></button><div class="corr">${C.CRITERES.map((n, i) => { const v = m.crit?.[i]; return `<button aria-label="${n} : ${v === 1 ? 'réussi' : v === 0 ? 'à revoir' : 'vide'}" class="${v == null ? 'rien' : ''}" aria-pressed="${v === 1}" ${act('permis', id, xid, i)}>${ic('c' + i)}<span><b>${n}</b><small>${esc(x.criteres[i])}</small></span><i>${v === 1 ? ic('ok') : v === 0 ? '✕' : ''}</i></button>`; }).join('')}</div>${ok ? `<div class="sceau">${ic('permis')}Permis validé</div>` : ''}</div>`;
 }
 function evaluation(id, prof) {
-  return `<div class="pile">${['classique', 'circuit'].map(m => { const n = C.note(E, id, m), v = E.evals[id]?.[m] || {}; return `<div class="pan pile"><div class="rang"><h2>${m === 'classique' ? 'Machines' : 'Circuit'}</h2><span class="pousse num"><b class="gros" style="font-size:24px">${n.total}</b> / ${n.max}</span></div>${C.EVALS[m].map((b, bi) => `<div class="rang"><h3>${b.nom}</h3><span class="doux pousse num">${n.blocs[bi].pts} / ${b.max}</span></div>${b.lignes.map(([k, t, niveaux]) => { const sug = C.suggestion(E, id, m, k); return `<div><span class="doux">${t}</span><div class="niv" style="margin-top:5px">${niveaux.map((d, i) => `<button ${prof ? act('poser', ['evals', id, m, k], v[k] === i + 1 ? null : i + 1) : 'disabled'} aria-pressed="${v[k] === i + 1}" class="${prof && sug === i + 1 && v[k] !== sug ? 'sug' : ''}" ${sug === i + 1 ? 'title="Selon le carnet"' : ''}><b>${i + 1}</b>${esc(d)}</button>`).join('')}</div></div>`; }).join('')}`).join('')}</div>`; }).join('')}</div>`;
+  const m = U.eval || 'classique', n = C.note(E, id, m), v = E.evals[id]?.[m] || {};
+  return `<div class="noter"><div class="rang">${seg('eval', [['classique', 'Machines'], ['circuit', 'Circuit']], m)}<span class="pousse num"><b class="gros enorme">${n.total}</b> / ${n.max}</span></div>${C.EVALS[m].map((b, bi) => `<section><h2>${b.nom}<span class="num">${n.blocs[bi].pts}/${b.max}</span></h2>${b.lignes.map(([k, t, niveaux]) => { const sug = C.suggestion(E, id, m, k); return `<div class="note"><div><b>${t}</b><small>${esc(v[k] ? niveaux[v[k] - 1] : '')}</small></div><div class="q">${niveaux.map((d, i) => `<button ${prof ? act('poser', ['evals', id, m, k], v[k] === i + 1 ? null : i + 1) : 'disabled'} title="${esc(d)}" aria-label="${t}, niveau ${i + 1}${d ? ' : ' + esc(d) : ''}" aria-pressed="${v[k] === i + 1}" class="${v[k] > i ? 'on' : ''} ${prof && sug === i + 1 && !v[k] ? 'sug' : ''}">${i + 1}</button>`).join('')}</div></div>`; }).join('')}</section>`).join('')}</div>`;
 }
+const filtres = (mod, zone, zones = mod === 'circuit' ? C.FAMILLES : C.ZONES) => `<div class="choix">${zones.map(z => `<button aria-pressed="${zone === z}" data-zone="${z}" ${act('zone', z)}>${z}</button>`).join('')}</div>`;
 function bibliotheque() {
-  const circuit = U.filtre === 'circuit', zones = circuit ? C.FAMILLES : C.ZONES, q = U.q.toLowerCase();
-  const l = E.exercices.filter(x => x.module === U.filtre && (!U.zone || x.zone === U.zone) && (!q || `${x.nom} ${x.muscles}`.toLowerCase().includes(q)));
-  return `<div class="pile"><div class="rang">${seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre)}<input class="nu" style="max-width:220px" type="search" aria-label="Chercher" placeholder="Chercher" data-u="q" value="${esc(U.q)}"></div><div class="choix">${zones.map(z => `<button aria-pressed="${U.zone === z}" ${act('zone', z)}>${z}</button>`).join('')}</div><div class="grille" style="grid-template-columns:repeat(auto-fill,minmax(158px,1fr))">${l.map(x => `<button class="pan pile" style="gap:8px;padding:10px;align-content:start" ${act('fiche', x.id)}>${vig(x)}<b>${esc(x.nom)}</b><span class="doux" style="font-size:13px">${esc(x.muscles.join(', '))}</span></button>`).join('') || '<div class="vide">Rien</div>'}</div></div>`;
+  const q = U.q.toLowerCase(), l = E.exercices.filter(x => x.module === U.filtre && (!U.zone || x.zone === U.zone) && (!q || `${x.nom} ${x.muscles}`.toLowerCase().includes(q)));
+  return `<div class="rang ligne">${filtres(U.filtre, U.zone)}<input class="nu cherche" type="search" aria-label="Chercher" placeholder="Chercher" data-u="q" value="${esc(U.q)}"></div><div class="tuiles">${l.map(x => `<button class="tuile" ${act('fiche', x.id)}>${image(x)}<b>${esc(x.nom)}</b></button>`).join('') || vide('Rien')}</div>`;
 }
 function cours(prof) {
-  const k = E.cours, T = Object.entries(C.THEMES), ed = (...c) => prof ? `contenteditable="plaintext-only" role="textbox" data-p="${esc(JSON.stringify(['cours', ...c]))}"` : '';
-  const li = (cle, t) => `<div class="pan"><h2 style="margin-bottom:10px">${t}</h2><ul>${k[cle].map((x, i) => `<li ${ed(cle, i)}>${esc(x)}</li>`).join('')}</ul></div>`;
-  const plage = ([a, b], u = '') => `${a} à ${b}${u}`;
-  return `<div class="pile"><div class="pan" style="font-size:17px" ${ed('definition')}>${esc(k.definition)}</div><div class="grille">${T.map(([i, t]) => `<div class="pan pile" style="${coulTheme(i)};border-top:6px solid var(--c)"><h2 style="font-size:21px;color:var(--c)">${t.nom}</h2><span ${ed('objectifs', i)}>${esc(k.objectifs[i])}</span><table>${[['Charge', plage(t.charge, ' %')], ['Séries', plage(t.series)], ['Répétitions', plage(t.reps)], ['Récup', `${min(t.repos[0])} à ${min(t.repos[1])}`], ['Exécution', t.execution]].map(([a, b]) => `<tr><td class="doux" style="padding-left:0">${a}</td><td class="num" style="padding-right:0;text-align:right"><b>${b}</b></td></tr>`).join('')}</table>${[['psy', 'Tête'], ['mus', 'Muscles'], ['car', 'Cœur']].map(([r, n]) => `<div><h3>${n}</h3><span class="doux" ${ed('ressentis', r, i)}>${esc(k.ressentis[r][i])}</span></div>`).join('')}</div>`).join('')}</div>
-  <div class="grille" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))">${li('corps', 'Mon corps')}${li('apprendre', "J'apprends à")}${li('attendus', 'Attendus')}${li('concret', 'Concrètement')}</div><div class="defile"><table><tr><th>Paramètre</th><th>Mesure</th><th>Exemple</th></tr>${k.parametres.map((l, i) => `<tr>${l.map((x, j) => `<td ${ed('parametres', i, j)}>${esc(x)}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+  const k = E.cours, ed = (...c) => prof ? `contenteditable="plaintext-only" role="textbox" data-p="${esc(JSON.stringify(['cours', ...c]))}"` : '';
+  const reglette = (t, [a, b], max, u) => `<div class="reglette"><span>${t}</span><b class="num">${u ? u(a) + ' à ' + u(b) : a + ' à ' + b}</b><i style="--a:${a / max * 100}%;--b:${b / max * 100}%"></i></div>`;
+  const li = (cle, t) => `<details><summary>${t}</summary><ul>${k[cle].map((x, i) => `<li ${ed(cle, i)}>${esc(x)}</li>`).join('')}</ul></details>`;
+  return `<p class="chapo" ${ed('definition')}>${esc(k.definition)}</p><div class="trois">${Object.entries(C.THEMES).map(([i, t]) => `<section class="theme" style="${coulTheme(i)}"><h2 class="gros">${t.nom}</h2><p ${ed('objectifs', i)}>${esc(k.objectifs[i])}</p>${reglette('Charge', t.charge, 100, v => v + ' %')}${reglette('Répétitions', t.reps, 25)}${reglette('Séries', t.series, 6)}${reglette('Repos', t.repos, 300, min)}<div class="reglette"><span>Geste</span><b>${t.execution}</b></div><details><summary>Ce que je ressens</summary>${['psy', 'mus', 'car'].map((r, n) => `<h3>${['Tête', 'Muscles', 'Cœur'][n]}</h3><span ${ed('ressentis', r, i)}>${esc(k.ressentis[r][i])}</span>`).join('')}</details></section>`).join('')}</div>
+  <div class="plis">${li('corps', 'Mon corps')}${li('apprendre', "J'apprends à")}<details><summary>Paramètres</summary><table>${k.parametres.map((l, i) => `<tr>${l.map((x, j) => `<td ${ed('parametres', i, j)}>${esc(x)}</td>`).join('')}</tr>`).join('')}</table></details>${li('attendus', 'Attendus')}${li('concret', 'Concrètement')}</div>`;
 }
 
 /* ---------- vue élève ---------- */
 function telephone(page, dedans, t, retour) {
-  const c = C.classeDe(E, U.moi), d = designDe(c);
-  return `<div class="tel motif-${d.motif}"><header class="casque">${retour ? `<a class="retour" href="${retour}" aria-label="Retour">${ic('retour')}</a>` : ''}<h1>${esc(t)}</h1>${retour ? '' : `<select aria-label="Élève" data-u="moi">${E.classes.map(k => `<optgroup label="${esc(k.nom)}">${opts(k.eleves.map(x => [x.id, x.prenom]), U.moi)}</optgroup>`).join('')}</select><a class="retour" href="#/classes" aria-label="Vue prof" ${act('role', 'prof')}>${ic('classes')}</a>`}</header><div class="corps">${dedans}</div>
-  <nav class="onglets-bas">${[['', 'seances', 'Séances'], ['permis', 'permis', 'Permis'], ['exos', 'exos', 'Exercices'], ['cours', 'cours', 'Cours'], ['note', 'note', 'Niveau']].map(([k, i, n]) => `<a href="#/moi${k ? '/' + k : ''}" class="${page === k ? 'ici' : ''}">${ic(i)}${n}</a>`).join('')}</nav></div>`;
+  const d = designDe(C.classeDe(E, U.moi));
+  return `<div class="tel motif-${d.motif} ${retour ? 'joue' : ''}"><header class="casque">${retour ? `<a class="retour" href="${retour}" aria-label="Retour">${ic('retour')}</a>` : ''}<h1>${esc(t)}</h1>${retour ? '' : `<select aria-label="Élève" data-u="moi">${E.classes.map(k => `<optgroup label="${esc(k.nom)}">${opts(k.eleves.map(x => [x.id, x.prenom]), U.moi)}</optgroup>`).join('')}</select><a class="retour" href="#/classes" aria-label="Vue prof">${ic('classes')}</a>`}</header><div class="corps">${dedans}</div>
+  ${retour ? '' : `<nav class="onglets-bas">${[['', 'seances', 'Séances'], ['permis', 'permis', 'Permis'], ['exos', 'exos', 'Exercices'], ['cours', 'cours', 'Cours'], ['note', 'note', 'Niveau']].map(([k, i, n]) => `<a href="#/moi${k ? '/' + k : ''}" class="${page === k ? 'ici' : ''}">${ic(i)}${n}</a>`).join('')}</nav>`}</div>`;
 }
 function moi(page = '', sid) {
-  const x = eleveDe(U.moi); if (!x) return telephone('', '<div class="pan vide">Aucun élève</div>', 'Carnet');
-  if (page === 'carnet' && seanceDe(sid)) return telephone('', carnet(x.id, seanceDe(sid)), titre(seanceDe(sid)), '#/moi');
-  if (page === 'permis') return telephone(page, permis(x.id), 'Mes permis');
-  if (page === 'exos') return telephone(page, bibliotheque(), 'Exercices');
+  const x = eleveDe(U.moi); if (!x) return telephone('', vide('Aucun élève'), 'Carnet');
+  if (page === 'carnet' && seanceDe(sid)) return telephone('', joueur(x.id, seanceDe(sid)), titre(seanceDe(sid)), '#/moi');
+  if (page === 'permis' && exoDe(sid)) return telephone(page, unPermis(x.id, sid), 'Permis', '#/moi/permis');
+  if (page === 'permis') return telephone(page, permis(x.id, '#/moi/permis/'), 'Permis');
+  if (page === 'exos') return telephone(page, seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre, 'large') + bibliotheque(), 'Exercices');
   if (page === 'cours') return telephone(page, cours(false), 'Cours');
-  if (page === 'note') return telephone(page, evaluation(x.id, false), 'Mon niveau');
-  return telephone('', seancesEleve(x.id, '#/moi/carnet/'), 'Mes séances');
+  if (page === 'note') return telephone(page, evaluation(x.id, false), 'Niveau');
+  return telephone('', seancesEleve(x.id, '#/moi/carnet/'), 'Séances');
 }
 
 /* ---------- fenêtres ---------- */
@@ -234,7 +278,7 @@ function fenetre(dedans, enregistrer) {
 }
 const chp = (nom, t, v = '', plus = '') => champ(t, `<input name="${nom}" value="${esc(v)}" ${plus}>`);
 const A = {
-  poser: (c, v) => poser(c, v), role: r => { U.role = r; }, onglet: o => { U.onglet = o; dessiner(); }, aller: h => { location.hash = h; },
+  poser: (c, v) => poser(c, v), onglet: o => { U.onglet = o; dessiner(); }, aller: h => { location.hash = h; },
   filtre: f => { U.filtre = f; U.zone = ''; dessiner(); }, zone: z => { U.zone = U.zone === z ? '' : z; dessiner(); },
   etab(id) {
     const e = E.etablissements.find(x => x.id === id);
@@ -261,22 +305,17 @@ const A = {
   publier(id) { const s = seanceDe(id), v = C.validerSeance(E, s); if (s.etat === 'publiee') return poser(['seances', id, 'etat'], 'brouillon'); if (v.erreurs.length) return dire(v.erreurs[0]); if (!s.classes.length) return dire('Choisis une classe'); poser(['seances', id, 'etat'], 'publiee'); dire('Publiée'); },
   dupliquer(id) { const s = JSON.parse(JSON.stringify(seanceDe(id))); s.id = C.id('s'); s.titre = `${titre(s)} (copie)`.slice(0, 80); s.etat = 'brouillon'; s.auteur = 'prof'; poser(['seances', s.id], s, false); location.hash = `#/seance/${s.id}`; },
   supprimer(id) { const n = Object.keys(E.carnets).filter(k => k.endsWith('/' + id)), d = fenetre(`<h2>Supprimer cette séance${n.length ? ` et ${n.length} carnets` : ''} ?</h2><button type="button" class="b danger">Supprimer</button>`); $('.danger', d).addEventListener('click', () => { n.forEach(k => poser(['carnets', k], null, false)); poser(['seances', id], null, false); d.close(); location.hash = '#/seances'; }); },
-  zoneS: (id, i, z) => poser(['seances', id, 'ateliers', i], { zone: z }), zoneE: (cle, i, z) => poser(['carnets', cle, 'ateliers', i], { zone: z }),
-  themeEleve: (cle, t) => { const c = { ...(E.carnets[cle] || {}), theme: t }; for (const k of ['series', 'reps', 'charge', 'repos']) delete c[k]; poser(['carnets', cle], c); },
   nbExos(id, d) { const s = seanceDe(id), n = s.niveaux[0].exos.length + d; if (n < 1 || n > 6) return; poser(['seances', id, 'niveaux'], s.niveaux.map(x => ({ ...x, exos: d > 0 ? [...x.exos, { nom: '', reps: '' }] : x.exos.slice(0, n) }))); },
   nbNiv(id, d) { const s = seanceDe(id), l = s.niveaux; poser(['seances', id, 'niveaux'], d > 0 ? [...l, { ...JSON.parse(JSON.stringify(l.at(-1))), nom: `Niveau ${l.length + 1}` }] : l.slice(0, -1)); },
-  critere(cle, i, k, m) {
-    const [id, sid] = cle.split('/'), s = seanceDe(sid), v = E.carnets[cle]?.ateliers?.[i]?.series?.[k]?.[m];
-    if (!s.libre && !E.carnets[cle]?.ateliers?.[i]?.exo) poser(['carnets', cle, 'ateliers', i], { ...s.ateliers[i], ...(E.carnets[cle]?.ateliers?.[i] || {}) }, false);
-    poser(['carnets', cle, 'ateliers', i, 'series', k, m], v === 1 ? 0 : v === 0 ? null : 1);
-  },
-  case(cle, k) { const o = [undefined, 'ok', 'pos', 'ampl', 'ryth', 'sym'], v = E.carnets[cle]?.cases?.[k]; poser(['carnets', cle, 'cases', k], o[(o.indexOf(v) + 1) % o.length]); },
   permis(id, x, i) { const v = E.permis[id][x].crit?.[i]; poser(['permis', id, x, 'crit', i], v === 1 ? 0 : v === 0 ? null : 1); },
   max(id, x) {
     const d = fenetre(`<h2>${esc(exoDe(x).nom)}</h2><div class="champs">${chp('kg', 'Charge (kg)', E.permis[id]?.[x]?.rm || '', 'type="number" min="1" max="400" step="0.5" required')}${chp('reps', 'Répétitions', 1, 'type="number" min="1" max="15" required')}</div><div class="score"><span class="gros num" data-rm></span><b>kg max</b></div>`, f => { const rm = C.chargeMax(f.get('kg'), f.get('reps')); if (!rm) return false; poser(['permis', id, x], { crit: [], ...(E.permis[id]?.[x] || {}), rm }); });
     const calc = () => { const f = new FormData($('form', d)); $('[data-rm]', d).textContent = C.chargeMax(f.get('kg'), f.get('reps')) || 0; }; d.addEventListener('input', calc); calc();
   },
-  fiche(id) { const x = exoDe(id), c = x.criteres.some(Boolean), d = fenetre(`<div class="rang"><h2 style="font-size:22px">${esc(x.nom)}</h2><span class="puce pousse">${esc(x.zone)}</span></div>${x.img ? `<img class="vig" style="aspect-ratio:16/9" src="img/${esc(x.img)}.webp" alt="">` : ''}<div class="rang serre">${x.muscles.map(m => `<span class="puce">${esc(m)}</span>`).join('')}</div><ul>${x.rea.map(r => `<li>${esc(r)}</li>`).join('')}</ul>${c ? C.CRITERES.map((n, i) => `<div><h3>${n}</h3><span class="doux">${esc(x.criteres[i])}</span></div>`).join('') : ''}${U.role === 'prof' ? '<button type="button" class="b" data-mod>Modifier</button>' : ''}`); $('[data-mod]', d)?.addEventListener('click', () => { d.close(); A.exo(id); }); },
+  fiche(id) {
+    const x = exoDe(id), d = fenetre(`${x.img ? image(x, 'plein') : ''}<h2 class="gros" style="font-size:28px">${esc(x.nom)}</h2><div class="rang serre">${x.muscles.map(m => `<span class="puce">${esc(m)}</span>`).join('')}</div><ol class="consignes">${x.rea.map(r => `<li>${esc(r)}</li>`).join('')}</ol>${x.criteres.some(Boolean) ? `<details><summary>Critères</summary><div class="corr lire">${C.CRITERES.map((n, i) => `<div>${ic('c' + i)}<span><b>${n}</b><small>${esc(x.criteres[i])}</small></span></div>`).join('')}</div></details>` : ''}${U.role === 'prof' ? '<button type="button" class="b" data-mod>Modifier</button>' : ''}`);
+    $('[data-mod]', d)?.addEventListener('click', () => { d.close(); A.exo(id); });
+  },
   exo(id) {
     const x = exoDe(id) || { module: U.filtre, zone: U.zone, nom: '', muscles: [], rea: [], criteres: ['', '', '', '', ''] };
     fenetre(`<h2>Exercice</h2>${chp('nom', 'Nom', x.nom, 'required maxlength="60"')}${champ('Zone', `<select name="zone">${opts(x.module === 'circuit' ? C.FAMILLES : C.ZONES, x.zone)}</select>`)}${chp('muscles', 'Muscles, séparés par des virgules', x.muscles.join(', '))}${champ('Réalisation, une ligne par consigne', `<textarea name="rea" style="height:96px">${esc(x.rea.join('\n'))}</textarea>`)}${x.module === 'classique' ? C.CRITERES.map((n, i) => chp('c' + i, n, x.criteres[i])).join('') : ''}`, f => {
@@ -294,14 +333,56 @@ const A = {
   chrono(cle, sec) { if (chrono.cle !== cle) chrono = { cle, fin: 0, reste: sec }; if (chrono.fin) chrono = { cle, fin: 0, reste: resteChrono() }; else chrono = { cle, fin: Date.now() + (chrono.reste || sec) * 1000, reste: 0 }; dessiner(); },
   zero() { chrono = { fin: 0, reste: 0, cle: '' }; dessiner(); },
 };
+Object.assign(A, {
+  jeu(cle, o) { Object.assign(jeu(cle), o); dessiner(); }, eval: m => { U.eval = m; dessiner(); }, voirSeance: id => { U.seance = id; dessiner(); },
+  format(f) { poser(['seances', location.hash.split('/')[2], 'format'], f); },
+  themeEleve(cle, t) { const c = { ...(E.carnets[cle] || {}), theme: t }; for (const k of ['series', 'reps', 'charge', 'repos']) delete c[k]; jeu(cle).vue = ''; poser(['carnets', cle], c); },
+  niveau(cle, i) { jeu(cle).vue = ''; poser(['carnets', cle, 'niveau'], i); },
+  /** Garde l'exercice imposé par la séance avec ce que l'élève remplit. */
+  atelier(cle, i) { const [, sid] = cle.split('/'), s = seanceDe(sid), a = E.carnets[cle]?.ateliers?.[i]; if (!s.libre && !a?.exo) poser(['carnets', cle, 'ateliers', i], { ...s.ateliers[i], ...(a || {}) }, false); },
+  poserA(cle, i, k, v) { A.atelier(cle, i); poser(['carnets', cle, 'ateliers', i, k], v); },
+  serie(cle, i, k, v) {
+    A.atelier(cle, i); const j = jeu(cle), s = seanceDe(cle.split('/')[1]), refaite = serieFaite(E.carnets[cle]?.ateliers?.[i], k);
+    poser(['carnets', cle, 'ateliers', i, 'series', k], v || [...j.corr], false); j.corr = null; j.k = null;
+    const d = reglage(s, E.carnets[cle]), reste = range(d.series).some(n => !serieFaite(E.carnets[cle].ateliers[i], n));
+    if (!refaite && reste && d.repos) chrono = { cle, fin: Date.now() + d.repos * 1000, reste: 0, total: d.repos };
+    dessiner();
+  },
+  case(cle, l, k, v) {
+    const s = seanceDe(cle.split('/')[1]), j = jeu(cle); j.rate = null; j.l = l; poser(['carnets', cle, 'cases', `${l}-${k}`], v, false);
+    const c = E.carnets[cle], niv = s.niveaux[c.niveau ?? 0] || s.niveaux[0];
+    if (v && casesDe(s, niv, l).every(x => c.cases[`${l}-${x}`])) {
+      if (C.FORMATS[s.format].chrono && chrono.cle === cle && chrono.fin && !c.cases[`${l}-r`]) poser(['carnets', cle, 'cases', `${l}-r`], mmss(s.duree * 60 - resteChrono()), false);
+      j.l = null;
+    }
+    dessiner();
+  },
+  /** Galerie d'exercices. Cible : S séance machines, C circuit, E atelier de l'élève, X projet de l'élève, P permis. */
+  choisir(cible) {
+    const [t, a, i, k] = cible, circuit = t === 'C' || t === 'X', mod = circuit ? 'circuit' : 'classique', zones = circuit ? C.FAMILLES : t === 'P' ? C.ZONES.slice(0, 4) : C.ZONES;
+    let zone = '', q = '';
+    const mettre = (x, nom) => {
+      if (t === 'S') poser(['seances', a, 'ateliers', i], { zone: x.zone, exo: x.id }, false);
+      if (t === 'E') poser(['carnets', a, 'ateliers', i], { zone: x.zone, exo: x.id }, false);
+      if (t === 'P') { poser(['permis', a, x.id], E.permis[a]?.[x.id] || { crit: [] }, false); location.hash = `${location.hash.split('/permis')[0]}/permis/${x.id}`; }
+      const v = x ? { exo: x.id, nom: x.nom } : { nom };
+      if (t === 'C') poser(['seances', a, 'niveaux', i, 'exos', k], { reps: seanceDe(a).niveaux[i].exos[k].reps, ...v }, false);
+      if (t === 'X') { const o = { ...(E.carnets[a]?.exos?.[i] || {}) }; delete o.exo; poser(['carnets', a, 'exos', i], { ...o, ...v }, false); }
+      d.close();
+    };
+    const d = fenetre(`<input class="nu" type="search" aria-label="Chercher" placeholder="Chercher"><div class="choix">${zones.map(z => `<button type="button" data-z="${z}" aria-pressed="false">${z}</button>`).join('')}</div><div class="tuiles galerie"></div>`); d.classList.add('large');
+    const voir = () => {
+      const l = E.exercices.filter(x => x.module === mod && zones.includes(x.zone) && (!zone || x.zone === zone) && (!q || `${x.nom} ${x.muscles}`.toLowerCase().includes(q.toLowerCase())) && !(t === 'P' && E.permis[a]?.[x.id]));
+      $('.galerie', d).innerHTML = l.map(x => `<button type="button" class="tuile" data-x="${x.id}">${image(x)}<b>${esc(x.nom)}</b></button>`).join('') + (circuit && q.trim() && !l.some(x => x.nom.toLowerCase() === q.trim().toLowerCase()) ? `<button type="button" class="tuile trou" data-nom>${ic('plus')}<b>${esc(q.trim())}</b></button>` : '');
+      d.querySelectorAll('[data-z]').forEach(b => b.setAttribute('aria-pressed', b.dataset.z === zone));
+    };
+    d.addEventListener('input', e => { q = e.target.value; voir(); });
+    d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.z) { zone = zone === b.dataset.z ? '' : b.dataset.z; voir(); } else if (b.dataset.x) mettre(exoDe(b.dataset.x)); else if (b.dataset.nom != null) mettre(null, q.trim().slice(0, 60)); });
+    voir();
+  },
+});
 const prenoms = t => String(t || '').split(/\n|;/).map(x => x.trim()).filter(Boolean).map(prenom => ({ id: C.id('x'), prenom: prenom.slice(0, 40) }));
 function effacer(id) { Object.keys(E.carnets).filter(k => k.startsWith(id + '/')).forEach(k => poser(['carnets', k], null, false)); poser(['permis', id], null, false); poser(['evals', id], null, false); }
-/** Listes dont le changement fait plus qu'écrire une valeur. */
-const CH = {
-  exoS: ([id, i], v) => poser(['seances', id, 'ateliers', i, 'exo'], v || null), exoE: ([cle, i], v) => { const a = E.carnets[cle]?.ateliers?.[i]; poser(['carnets', cle, 'ateliers', i], v ? { zone: a?.zone, exo: v } : { zone: a?.zone }); },
-  exoC: ([id, i, j], v) => { const x = E.exercices.find(y => y.module === 'circuit' && y.nom.toLowerCase() === v.trim().toLowerCase()), a = seanceDe(id).niveaux[i].exos[j]; poser(['seances', id, 'niveaux', i, 'exos', j], { reps: a.reps, nom: x?.nom || v.trim(), ...(x ? { exo: x.id } : {}) }); },
-  'permis+': ([id], v) => { if (v) poser(['permis', id, v], { crit: [] }); },
-};
 
 /* ---------- moteur ---------- */
 let avant = '';
@@ -311,7 +392,7 @@ function dessiner() {
   U.role = page === 'moi' ? 'eleve' : 'prof';
   if (!E.etablissements.some(x => x.id === U.etab)) U.etab = E.etablissements[0]?.id || '';
   if (!eleveDe(U.moi)) U.moi = E.classes.find(c => c.eleves.length)?.eleves[0].id || '';
-  const f = document.activeElement, cle = f && f !== document.body ? ['data-a', 'data-v', 'data-p', 'data-u', 'data-c'].map(a => f.getAttribute(a) != null ? `[${a}="${CSS.escape(f.getAttribute(a))}"]` : '').join('') : '';
+  const f = document.activeElement, cle = f?.dataset.k ? `[data-k="${CSS.escape(f.dataset.k)}"]` : f && f !== document.body ? ['data-a', 'data-v', 'data-p', 'data-u', 'data-c'].map(a => f.getAttribute(a) != null ? `[${a}="${CSS.escape(f.getAttribute(a))}"]` : '').join('') : '';
   const defs = [...document.querySelectorAll('.defile')].map(x => x.scrollLeft), y = scrollY;
   $('#app').innerHTML = page === 'moi' ? moi(...r) : (P[page] || P.classes)(...r);
   const d = U.role === 'eleve' ? designDe(C.classeDe(E, U.moi)) : null;
@@ -321,8 +402,7 @@ function dessiner() {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](...JSON.parse(b.dataset.v)); });
 document.addEventListener('change', e => {
-  const t = e.target, { p, u, c } = t.dataset;
-  if (c) return CH[c](JSON.parse(t.dataset.v), t.value);
+  const t = e.target, { p, u } = t.dataset;
   if (u === 'etab' && t.value === '+') { t.value = U.etab; return A.etab(); }
   if (u) { U[u] = t.value; if (u === 'etab') location.hash = '#/classes'; return dessiner(); }
   if (!p || t.isContentEditable) return;
@@ -332,7 +412,7 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => { if (e.target.dataset.u === 'q') { U.q = e.target.value; const n = e.target.selectionStart; dessiner(); const i = $('[data-u=q]'); i.focus(); i.setSelectionRange(n, n); } });
 document.addEventListener('focusout', e => { const t = e.target; if (t.isContentEditable && t.dataset.p) { const c = JSON.parse(t.dataset.p), v = t.textContent.trim(); let o = E; c.forEach(k => { o = o[k]; }); if (v !== o) poser(c, v, false); } });
 addEventListener('hashchange', dessiner);
-setInterval(() => { const h = document.querySelector('[data-chrono]'); if (!chrono.fin) return; const r = resteChrono(); if (h?.dataset.chrono === chrono.cle) h.textContent = mmss(r); if (!r) { chrono = { fin: 0, reste: 0, cle: '' }; navigator.vibrate?.([200, 100, 200]); dire('Terminé'); dessiner(); } }, 250);
+setInterval(() => { const h = document.querySelector('[data-chrono]'); if (!chrono.fin) return; const r = resteChrono(); if (h?.dataset.chrono === chrono.cle) { h.textContent = mmss(r); h.closest('[data-anneau]')?.style.setProperty('--r2', `${(chrono.fin - Date.now()) / 10 / chrono.total}%`); } if (!r) { chrono = { fin: 0, reste: 0, cle: '' }; navigator.vibrate?.([200, 100, 200]); dire('Terminé'); dessiner(); } }, 250);
 
 (async () => {
   U = { ...U, ...(memoire.lire(CLE + '-ui') || {}) };
