@@ -37,7 +37,24 @@ test('MCP : séance d\'un autre sport, sans code ni accès dans les réponses', 
   assert.throws(() => appeler('create_session', { type: 'sport', titre: 'X' }), /sport must be/); assert.throws(() => appeler('update_session', { id: r.id, theme: 'force' }), /does not apply/); assert.throws(() => appeler('update_session', { id: r.id, epreuves: [{ nom: '', mesure: 'poids', essais: 0 }] }), /nom[\s\S]*mesure[\s\S]*essais/);
   modifier(e => { e.acces['c4-1'] = { pin: '4826', cle: 'secrete', essais: 0 }; });
   const t = JSON.stringify([appeler('get_overview'), appeler('get_class_results', { classId: 'c4' })]); assert.match(t, /9,5 s/); assert.ok(!/4826|secrete|6A5HN/.test(t));
-  appeler('delete_draft', { id: r.id });
+  appeler('delete_session', { id: r.id });
+});
+test('MCP : un sport nouveau, une classe, une séance publiée, de bout en bout', () => {
+  const sp = appeler('create_sport', { nom: 'Tir à l\'arc', icone: 'lancer', epreuves: [{ nom: 'Flèches au centre', mesure: 'nombre', essais: 3 }] });
+  assert.throws(() => appeler('create_sport', { nom: 'tir à l\'ARC', epreuves: [{ nom: 'X', mesure: 'nombre', essais: 1 }] }), /existe déjà/); assert.throws(() => appeler('create_sport', { nom: 'Y', icone: '<b>', epreuves: [] }), /icone[\s\S]*épreuves/);
+  assert.throws(() => appeler('create_class', { nom: '5e C' }), /schoolId is needed/);
+  const c = appeler('create_class', { nom: '5e C', schoolId: 'e2', students: ['Ava', 'Noé'] }); assert.equal(c.students[0].student, 'Élève 1'); assert.ok(!JSON.stringify(c).includes(lire().classes.at(-1).code)); assert.match(lire().classes.at(-1).code, /^[A-Z2-9]{5}$/);
+  assert.throws(() => appeler('create_class', { nom: '5E c', schoolId: 'e2' }), /already exists/);
+  const r = appeler('create_session', { type: 'sport', sport: sp.id, titre: 'Tir' }); assert.throws(() => appeler('publish_session', { id: r.id }), /no class/);
+  appeler('update_session', { id: r.id, classes: [c.id] }); assert.equal(appeler('publish_session', { id: r.id }).etat, 'publiee'); assert.equal(C.seancesDe(lire(), c.id).length, 1);
+  assert.throws(() => appeler('delete_sport', { id: sp.id }), /use this sport/); assert.throws(() => appeler('delete_sport', { id: 'course' }), /built-in/);
+  modifier(e => { e.carnets[`${c.students[0].id}/${r.id}`] = { mesures: { x: 1 } }; });
+  assert.throws(() => appeler('update_class', { id: c.id, removeStudents: [c.students[0].id] }), /already have data/); assert.throws(() => appeler('delete_class', { id: c.id }), /already have data/); assert.throws(() => appeler('delete_session', { id: r.id }), /already filled/);
+  appeler('unpublish_session', { id: r.id }); assert.throws(() => appeler('update_session', { id: r.id, epreuves: [{ nom: 'Z', mesure: 'temps', essais: 1 }] }), /already filled/); appeler('update_session', { id: r.id, titre: 'Tir 2' });
+  assert.equal(appeler('update_class', { id: c.id, removeStudents: [c.students[1].id], addStudents: ['Lou', 'Max'] }).students.length, 3);
+  modifier(e => { delete e.carnets[`${c.students[0].id}/${r.id}`]; }); appeler('delete_class', { id: c.id }); assert.deepEqual(s(r.id).classes, []); appeler('delete_session', { id: r.id }); appeler('delete_sport', { id: sp.id });
+  const et = appeler('create_school', { nom: 'Lycée Neuf' }); appeler('delete_school', { id: et.id }); assert.throws(() => appeler('delete_school', { id: 'e1' }), /still has classes/);
+  modifier(e => { e.ia.classes = false; e.ia.publier = false; }); assert.throws(() => appeler('create_class', { nom: 'X', schoolId: 'e1' }), /turned off/); assert.throws(() => appeler('publish_session', { id: 's11' }), /turned off/); assert.throws(() => appeler('unpublish_session', { id: 's1' }), /turned off/); modifier(e => { e.ia.classes = true; e.ia.publier = true; });
 });
 test('binôme : lié seulement quand les deux ont saisi le code de l\'autre', () => {
   const e = structuredClone(lire()), a = 'c1-1', b = 'c1-2';
@@ -85,9 +102,9 @@ test('MCP : une séance créée est un brouillon, et tout est refusé si elle es
   const n = lire().seances.length;
   assert.throws(() => appeler('create_session', { type: 'classique', titre: 'X', ateliers: [{ exo: 'c1' }, { exo: 'zz' }, { exo: 'm1' }] }), /exercice de circuit[\s\S]*inconnu/);
   assert.throws(() => appeler('update_session', { id: 's1', titre: 'X' }), /published/);
-  assert.throws(() => appeler('delete_draft', { id: 's1' }), /Only AI/);
+  assert.throws(() => appeler('delete_session', { id: 's1' }), /already filled/);
   assert.equal(lire().seances.length, n);
-  appeler('delete_draft', { id: r.id }); assert.equal(s(r.id), undefined);
+  appeler('delete_session', { id: r.id }); assert.equal(s(r.id), undefined);
 });
 test('MCP : accès coupés et prénoms cachés', () => {
   const noms = lire().classes[0].eleves.map(x => x.prenom), t = JSON.stringify([appeler('get_class_results', { classId: 'c1' }), appeler('get_overview')]);
@@ -109,7 +126,7 @@ test('MCP en vrai (stdio) et deux programmes qui écrivent en même temps', asyn
     p.stdin.end();
   });
   const [a, b] = await Promise.all([lancer(), lancer()]);
-  assert.equal(a[0].result.serverInfo.name, 'carnet-muscu'); assert.equal(a[1].result.tools.length, 13); assert.equal(a.length, 17); assert.ok(![...a, ...b].some(x => x.error || x.result.isError));
+  assert.equal(a[0].result.serverInfo.name, 'carnet-muscu'); assert.equal(a[1].result.tools.length, 25); assert.equal(a.length, 17); assert.ok(![...a, ...b].some(x => x.error || x.result.isError));
   assert.equal(lire().seances.length, avant + 30);
 });
 test('serveur : enregistre, prévient, refuse les autres sites', async () => {

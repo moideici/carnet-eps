@@ -10,8 +10,43 @@ let montre = {}, porte = {};
 let chrono = { fin: 0, reste: 0, cle: '' };
 
 /* ---------- données ---------- */
-const memoire = { lire: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, ecrire: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* navigation privée */ } } };
-let file = Promise.resolve();
+let sansMemoire = false;
+const coffre = (() => { try { localStorage.setItem(CLE + '-essai', '1'); localStorage.removeItem(CLE + '-essai'); return localStorage; } catch { sansMemoire = true; const m = {}; return Object.defineProperties(m, { getItem: { value: k => m[k] ?? null }, setItem: { value: (k, v) => { m[k] = v; } }, removeItem: { value: k => { delete m[k]; } } }); } })();
+const memoire = {
+  lire: k => { try { return JSON.parse(coffre.getItem(k)); } catch { return null; } }, oter: k => coffre.removeItem(k),
+  ecrire: (k, v) => { try { coffre.setItem(k, JSON.stringify(v)); } catch { dire('Mémoire du navigateur pleine'); } },
+};
+/** L'élève connecté : propre à chaque onglet, et retrouvé à la prochaine ouverture. */
+const session = {
+  lire() { try { const t = JSON.parse(sessionStorage.getItem(CLE + '-moi')); if (t) return t; } catch { /* mémoire bloquée */ } return memoire.lire(CLE + '-moi'); },
+  garder(moi, cle) { U.moi = moi; U.cle = cle; memoire.ecrire(CLE + '-moi', { moi, cle }); try { sessionStorage.setItem(CLE + '-moi', JSON.stringify({ moi, cle })); } catch { /* mémoire bloquée */ } },
+};
+/* Avec le serveur, chaque saisie attend dans le navigateur jusqu'à ce que le serveur l'ait reçue. */
+const FILE = CLE + '-attente-';
+const enAttente = () => Object.keys(coffre).filter(k => k.startsWith(FILE)).sort();
+let numero = 0, envoi = null, horsLigne = false, relance;
+const envoyer = async () => {
+  for (let k; (k = enAttente()[0]);) {
+    const o = memoire.lire(k); let r = null;
+    if (o) try { r = await fetch('/api/poser', { method: 'POST', headers: { 'content-type': 'application/json', 'x-client': o.client }, body: JSON.stringify({ chemin: o.chemin, valeur: o.valeur }) }); } catch { /* serveur absent */ }
+    if (o && (!r || r.status >= 500)) { if (!horsLigne) { horsLigne = true; dire('Hors ligne : gardé ici'); } clearTimeout(relance); relance = setTimeout(vider, 2000); return; }
+    memoire.oter(k); if (o && !r.ok) { dire('Refusé'); setTimeout(recharger); }
+  }
+  if (horsLigne) { horsLigne = false; dire('Tout est envoyé'); }
+};
+/** Un seul onglet envoie à la fois, dans l'ordre des saisies. */
+function vider() {
+  return envoi ??= (navigator.locks ? navigator.locks.request(FILE, envoyer) : envoyer()).finally(() => { envoi = null; if (!horsLigne && enAttente().length) vider(); });
+}
+async function charger() {
+  for (;;) {
+    const n = numero; await vider(); const e = await (await fetch('/api/etat')).json(); if (n !== numero) continue;
+    for (const k of enAttente()) { const o = memoire.lire(k); if (o) try { C.poser(e, o.chemin, o.valeur); } catch { /* le serveur la refusera */ } }
+    E = e; return;
+  }
+}
+const occupe = () => { const a = document.activeElement; return a?.isContentEditable || a?.matches('input:not([type=color]),textarea'); };
+async function recharger() { try { await charger(); } catch { return; } if (!occupe()) dessiner(); }
 function poser(chemin, valeur, redessiner = true) {
   if (U.role === 'ami') {
     const b = C.binomeDe(E, U.moi);
@@ -24,11 +59,10 @@ function poser(chemin, valeur, redessiner = true) {
 }
 function ecrire(chemin, valeur) {
   C.poser(E, chemin, valeur);
-  if (EN_LIGNE) file = file.then(() => fetch('/api/poser', { method: 'POST', headers: { 'content-type': 'application/json', 'x-client': MOI }, body: JSON.stringify({ chemin, valeur: valeur ?? null }) }))
-    .then(r => { if (!r.ok) throw 0; }).catch(() => dire('Non enregistré : serveur absent'));
+  if (EN_LIGNE) { memoire.ecrire(`${FILE}${Date.now()}-${String(numero++).padStart(6, '0')}-${MOI}`, { chemin, valeur: valeur ?? null, client: MOI }); vider(); }
   else memoire.ecrire(CLE, E);
 }
-const retenirU = () => memoire.ecrire(CLE + '-ui', U);
+const retenirU = () => { const { moi, cle, ...u } = U; memoire.ecrire(CLE + '-ui', { ...u, chrono, montre, hash: location.hash }); };
 function dire(t) { const d = $('#dit'); d.textContent = t; d.classList.add('la'); clearTimeout(dire.t); dire.t = setTimeout(() => d.classList.remove('la'), 2200); }
 
 /* ---------- briques ---------- */
@@ -84,13 +118,14 @@ const jeu = cle => (U.j ??= {})[cle] ??= {};
 const pas = (chemin, v, mi, ma, st, t, u = '') => { const f = n => Math.min(ma, Math.max(mi, Math.round(n * 100) / 100)), k = esc(JSON.stringify(chemin)); return `<div class="pas"><span>${t}</span><div><button data-k="${k}-" aria-label="${t}, moins" ${act('poser', chemin, f(v - st))}>−</button><b class="num">${String(v).replace('.', ',')}<small>${u}</small></b><button data-k="${k}+" aria-label="${t}, plus" ${act('poser', chemin, f(v + st))}>+</button></div></div>`; };
 const image = (x, c = '') => `<span class="im ${c}">${x?.img ? `<img src="img/${esc(x.img)}.webp" alt="" loading="lazy">` : ic('seances')}</span>`;
 /** Couleur et nom courts d'une séance. */
-const picto = s => `<span class="picto">${ic(s.sport)}</span>`;
+const iconeDe = k => C.sportsDe(E)[k]?.icone || (Object.hasOwn(C.SPORTS, k) ? k : 'autre');
+const picto = s => `<span class="picto">${ic(iconeDe(s.sport))}</span>`;
 const sorte = s => s.type === 'sport' ? s.sport : s.type;
-const SORTES = { classique: 'Machines', circuit: 'Circuits', ...Object.fromEntries(Object.entries(C.SPORTS).map(([k, x]) => [k, x.nom])) };
+const lesSortes = () => ({ classique: 'Machines', circuit: 'Circuits', ...Object.fromEntries(Object.entries(C.sportsDe(E)).map(([k, x]) => [k, x.nom])) });
 const aMuscu = classe => C.seancesDe(E, classe.id).some(s => s.type !== 'sport');
 /** Résultat court d'un élève, montré dans les listes. */
 const court = (s, c) => !c ? '' : s.type === 'sport' ? C.resultat(s.epreuves[0], c) : s.type === 'circuit' ? C.pointsCircuit(s, c).total + ' pts' : '';
-const famille = s => s.type === 'sport' ? C.SPORTS[s.sport].nom : s.type === 'classique' ? C.THEMES[s.theme].nom : C.FORMATS[s.format].nom;
+const famille = s => s.type === 'sport' ? C.sportsDe(E)[s.sport]?.nom || 'Sport' : s.type === 'classique' ? C.THEMES[s.theme].nom : C.FORMATS[s.format].nom;
 const exosDe = s => s.type === 'sport' ? [] : (s.type === 'classique' ? s.ateliers : s.niveaux[0].exos).map(a => exoDe(a.exo)).filter(Boolean);
 const reglage = (s, c) => { const theme = c.theme || s.theme; return { ...C.THEMES[theme].defaut, ...(theme === s.theme ? { series: s.series, reps: s.reps, charge: s.charge, repos: s.repos } : {}), ...Object.fromEntries(['series', 'reps', 'charge', 'repos'].filter(k => c[k] != null).map(k => [k, c[k]])), theme }; };
 const serieFaite = (a, k) => (a?.series?.[k] || []).filter(x => x != null).length === 5;
@@ -145,7 +180,7 @@ const P = {
     return coque('classes', tete(esc(x.prenom), c ? `<button class="b" ${act('jeu', cle, { saisie: !saisir })}>${ic(saisir ? 'ok' : 'edit')}${saisir ? 'Résumé' : 'Remplir'}</button>` : '', `#/classe/${C.classeDe(E, id).id}`) + `<div class="col">${saisir ? joueur(id, s) : recap(id, s, c)}</div>`);
   },
   seances() {
-    const sortes = Object.keys(SORTES).filter(k => E.seances.some(s => sorte(s) === k)), l = E.seances.filter(s => !sortes.includes(U.sport) || sorte(s) === U.sport).sort((a, b) => (a.etat === 'publiee') - (b.etat === 'publiee'));
+    const SORTES = lesSortes(), sortes = Object.keys(SORTES).filter(k => E.seances.some(s => sorte(s) === k)), l = E.seances.filter(s => !sortes.includes(U.sport) || sorte(s) === U.sport).sort((a, b) => (a.etat === 'publiee') - (b.etat === 'publiee'));
     return coque('seances', tete('Séances', `<button class="b plein" ${act('nouvelle')}>${ic('plus')}Séance</button>`) + `<div class="choix ligne">${sortes.map(k => `<button aria-pressed="${U.sport === k}" ${act('sport', k)}>${SORTES[k]}</button>`).join('')}</div><div class="cartes">${l.map(s => { const x = exosDe(s).slice(0, 3); return `<a class="seance" href="#/seance/${s.id}" style="${coulSeance(s)}"><div class="mos">${s.type === 'sport' ? picto(s) : x.length ? x.map(y => image(y)).join('') : `<span class="libre">${ic('eleve')}Au choix</span>`}</div><div class="bas"><small>${famille(s)}${s.etat === 'brouillon' ? ` · Brouillon${s.auteur === 'ia' ? ' IA' : ''}` : ''}</small><b class="gros">${esc(titre(s))}</b></div></a>`; }).join('')}</div>`);
   },
   seance(id) {
@@ -173,7 +208,7 @@ const P = {
     const b = E.seances.filter(s => s.auteur === 'ia' && s.etat === 'brouillon'), racine = document.body.dataset.racine || decodeURIComponent(location.pathname).replace(/^\/(?=[A-Z]:)/i, '').replace(/\/design\/.*$/, ''), commande = `claude mcp add --scope user carnet-muscu -- node "${racine}/src/mcp.mjs"`;
     return coque('ia', tete('IA', `<span class="etat ${EN_LIGNE ? 'on' : ''}">${EN_LIGNE ? 'Connectée' : 'Hors ligne'}</span>`) + `<div class="deux"><div>${b.length ? b.map(s => { const x = exosDe(s).slice(0, 3); return `<div class="arelire" style="${coulSeance(s)}"><div class="mos">${s.type === 'sport' ? picto(s) : x.length ? x.map(y => image(y)).join('') : `<span class="libre">${ic('eleve')}Au choix</span>`}</div><div class="rang"><div><small>${famille(s)}</small><b class="gros">${esc(titre(s))}</b></div><span class="rang pousse"><a class="b" href="#/seance/${s.id}">Ouvrir</a><button class="b plein" ${act('publier', s.id)}>Publier</button></span></div></div>`; }).join('') : vide('Rien à relire')}
     ${E.journal.length ? `<ul class="journal">${E.journal.slice(-12).reverse().map(j => `<li><span class="num doux">${new Date(j.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>${esc(j.texte)}</li>`).join('')}</ul>` : ''}</div>
-    <div class="bloc"><h2>Elle peut</h2>${inter(['ia', 'seances'], E.ia.seances, 'Créer des séances')}${inter(['ia', 'design'], E.ia.design, 'Créer des designs')}${inter(['ia', 'eleves'], E.ia.eleves, 'Voir les prénoms')}<button class="b" title="${esc(commande)}" ${act('copier', commande)}>${ic('copie')}Commande MCP</button></div></div>`);
+    <div class="bloc"><h2>Elle peut</h2>${inter(['ia', 'seances'], E.ia.seances, 'Séances et sports')}${inter(['ia', 'publier'], E.ia.publier, 'Publier')}${inter(['ia', 'classes'], E.ia.classes, 'Classes')}${inter(['ia', 'design'], E.ia.design, 'Designs')}${inter(['ia', 'eleves'], E.ia.eleves, 'Voir les prénoms')}<button class="b" title="${esc(commande)}" ${act('copier', commande)}>${ic('copie')}Commande MCP</button></div></div>`);
   },
 };
 
@@ -371,8 +406,8 @@ const A = {
   },
   eleves(id) { fenetre(`<h2>Ajouter des élèves</h2>${champ('Un prénom par ligne', '<textarea name="eleves" required></textarea>')}`, f => { const c = E.classes.find(x => x.id === id); poser(['classes', id, 'eleves'], [...c.eleves, ...prenoms(f.get('eleves'))]); }); },
   retirer(cid, id) { const d = fenetre(`<h2>Retirer ${esc(eleveDe(id).prenom)} et son carnet ?</h2><button type="button" class="b danger">Retirer</button>`); $('.danger', d).addEventListener('click', () => { effacer(id); poser(['classes', cid, 'eleves'], E.classes.find(c => c.id === cid).eleves.filter(x => x.id !== id), false); d.close(); location.hash = `#/classe/${cid}`; }); },
-  nouvelle(classe) { const d = fenetre(`<div class="tuiles galerie sports">${[['classique', '', 'Muscu machines', 'seances'], ['circuit', '', 'Muscu circuit', 'circuit'], ...Object.entries(C.SPORTS).map(([k, x]) => ['sport', k, x.nom, k])].map(([t, k, n, i]) => `<button type="button" class="tuile" data-t="${t}" data-s="${k}">${ic(i)}<b>${n}</b></button>`).join('')}</div>`); d.classList.add('large', 'bas'); $('.galerie', d).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { A.creer(b.dataset.t, b.dataset.s || undefined, classe); d.close(); } }); },
-  creer(t, sport, classe) { const s = { ...C.uneSeance(t, sport), classes: classe ? [classe] : [] }; poser(['seances', s.id], s, false); location.hash = `#/seance/${s.id}`; },
+  nouvelle(classe) { const d = fenetre(`<div class="tuiles galerie sports">${[['classique', '', 'Muscu machines', 'seances'], ['circuit', '', 'Muscu circuit', 'circuit'], ...Object.entries(C.sportsDe(E)).map(([k, x]) => ['sport', k, x.nom, iconeDe(k)])].map(([t, k, n, i]) => `<div class="unsport"><button type="button" class="tuile" data-t="${t}" data-s="${esc(k)}">${ic(i)}<b>${esc(n)}</b></button>${E.sports[k] ? `<button type="button" class="oter" aria-label="Retirer ${esc(n)}" data-oter="${esc(k)}">✕</button>` : ''}</div>`).join('')}<button type="button" class="tuile trou" data-neuf>${ic('plus')}<b>Nouveau sport</b></button></div>`); d.classList.add('large', 'bas'); $('.galerie', d).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.neuf != null) { d.close(); return A.unSport(classe); } if (b.dataset.oter) { if (E.seances.some(s => s.sport === b.dataset.oter)) return dire('Des séances en ont besoin'); poser(['sports', b.dataset.oter], null, false); return b.parentElement.remove(); } { A.creer(b.dataset.t, b.dataset.s || undefined, classe); d.close(); } }); },
+  creer(t, sport, classe) { const s = { ...C.uneSeance(t, sport, C.sportsDe(E)), classes: classe ? [classe] : [] }; poser(['seances', s.id], s, false); location.hash = `#/seance/${s.id}`; },
   theme(t) { const s = seanceDe(location.hash.split('/')[2]); poser(['seances', s.id], { ...s, theme: t, ...C.THEMES[t].defaut }); },
   affecter(id, c) { const s = seanceDe(id); poser(['seances', id, 'classes'], s.classes.includes(c) ? s.classes.filter(x => x !== c) : [...s.classes, c]); },
   publier(id) { const s = seanceDe(id), v = C.validerSeance(E, s); if (s.etat === 'publiee') return poser(['seances', id, 'etat'], 'brouillon'); if (v.erreurs.length) return dire(v.erreurs[0]); if (!s.classes.length) return dire('Choisis une classe'); poser(['seances', id, 'etat'], 'publiee'); dire('Publiée'); },
@@ -407,6 +442,12 @@ const A = {
   zero() { chrono = { fin: 0, reste: 0, cle: '' }; dessiner(); },
 };
 Object.assign(A, {
+  unSport(classe) {
+    fenetre(`<h2>Nouveau sport</h2>${chp('nom', 'Nom', '', 'required maxlength="30"')}<div class="icones">${Object.keys(C.SPORTS).reverse().map((k, i) => `<label><input type="radio" name="icone" value="${k}" ${i ? '' : 'checked'} aria-label="${C.SPORTS[k].nom}">${ic(k)}</label>`).join('')}</div>${champ('On mesure', `<select name="mesure">${opts(Object.entries(C.MESURES).map(([k, m]) => [k, m.nom]), 'nombre')}</select>`)}`, f => {
+      const x = { nom: f.get('nom').trim(), icone: f.get('icone'), epreuves: [[f.get('nom').trim(), f.get('mesure'), 1]] }, er = C.validerSport(E, null, x); if (er.length) { dire(er[0]); return false; }
+      const k = C.id('sp'); poser(['sports', k], x, false); A.creer('sport', k, classe);
+    });
+  },
   sport: k => { U.sport = U.sport === k ? '' : k; dessiner(); },
   epreuve(id) { poser(['seances', id, 'epreuves'], [...seanceDe(id).epreuves, C.uneEpreuve('', seanceDe(id).epreuves.at(-1).mesure)]); $('.niveau:last-of-type .titre')?.focus(); },
   /** Changer la mesure vide ce qui était saisi : 12 secondes ne sont pas 12 mètres. */
@@ -419,8 +460,8 @@ Object.assign(A, {
     const n = Object.keys(E.carnets).filter(k => k.endsWith('/' + id) && Object.keys(E.carnets[k].mesures || {}).some(x => x.startsWith(l + '-'))).length;
     if (n) dire(`${n} élève${n > 1 ? 's ont' : ' a'} déjà rempli`); return n > 0;
   },
-  partir(cle, l, i) { montre = { cle: `${cle}/${l}-${i}`, debut: performance.now() }; Object.assign(jeu(cle), { pos: [l, i], v: null }); dessiner(); },
-  stop(cle) { jeu(cle).v = C.secondes((performance.now() - montre.debut) / 1000); montre = {}; dessiner(); },
+  partir(cle, l, i) { montre = { cle: `${cle}/${l}-${i}`, debut: Date.now() }; Object.assign(jeu(cle), { pos: [l, i], v: null }); dessiner(); },
+  stop(cle) { jeu(cle).v = C.secondes(Math.max(0, Date.now() - montre.debut) / 1000); montre = {}; dessiner(); },
   compter(cle, l, i, d) { Object.assign(jeu(cle), { pos: [l, i], v: String(Math.max(0, (parseInt($('[data-mes]').value, 10) || 0) + d)) }); dessiner(); },
   mesurer(cle, l, i, v) {
     const x = seanceDe(cle.split('/')[1]).epreuves.find(y => y.id === l);
@@ -436,12 +477,12 @@ Object.assign(A, {
   classeCode(code) { const c = C.classeDuCode(E, code); if (!c) { $('[data-classe]').value = ''; return dire('Code inconnu'); } porte = { classe: c.id }; dessiner(); },
   cest(id) { porte = { classe: porte.classe, eleve: id }; dessiner(); },
   reculer() { porte = porte.eleve ? { classe: porte.classe } : {}; if (!porte.classe && location.hash !== '#/entrer') location.hash = '#/entrer'; else dessiner(); },
-  sortir() { U.moi = ''; U.cle = ''; U.j = {}; porte = {}; location.hash = '#/entrer'; dessiner(); },
+  sortir() { session.garder('', ''); U.j = {}; porte = {}; location.hash = '#/entrer'; dessiner(); },
   chiffre(k) {
     porte.pin = k === '⌫' ? (porte.pin || '').slice(0, -1) : ((porte.pin || '') + k).slice(0, 4);
     if (porte.pin.length < 4) return dessiner();
     const id = porte.eleve, pin = porte.pin, a = E.acces[id]; porte.pin = '';
-    const ouvrir = cle => { U.moi = id; U.cle = cle; U.j = {}; porte = {}; if (location.hash === '#/moi') dessiner(); else location.hash = '#/moi'; };
+    const ouvrir = cle => { session.garder(id, cle); try { navigator.storage?.persist?.().catch(() => {}); } catch { /* refusé par le navigateur */ } U.j = {}; porte = {}; if (location.hash === '#/moi') dessiner(); else location.hash = '#/moi'; };
     if (a) { if (a.pin === pin) { ecrire(['acces', id, 'essais'], 0); return ouvrir(a.cle); } ecrire(['acces', id, 'essais'], (a.essais || 0) + 1); dire('Code faux'); return dessiner(); }
     if (!porte.un) { porte.un = pin; return dessiner(); }
     if (porte.un !== pin) { porte.un = ''; dire('Pas le même, recommence'); return dessiner(); }
@@ -535,21 +576,25 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.dataset?.mes != null) return $('[data-valider]')?.click();
   if ($('.pave') && !e.ctrlKey && !e.metaKey && !e.altKey && (/^\d$/.test(e.key) || e.key === 'Backspace')) { e.preventDefault(); A.chiffre(e.key === 'Backspace' ? '⌫' : e.key); }
 });
-setInterval(() => { const h = montre.cle && $('[data-montre]'); if (h) h.textContent = C.secondes((performance.now() - montre.debut) / 1000); }, 100);
+setInterval(() => { const h = montre.cle && $('[data-montre]'); if (h) h.textContent = C.secondes(Math.max(0, Date.now() - montre.debut) / 1000); }, 100);
 addEventListener('hashchange', dessiner);
 setInterval(() => { const h = document.querySelector('[data-chrono]'); if (!chrono.fin) return; const r = resteChrono(); if (h?.dataset.chrono === chrono.cle) { h.textContent = mmss(r); h.closest('[data-anneau]')?.style.setProperty('--r2', `${(chrono.fin - Date.now()) / 10 / chrono.total}%`); } if (!r) { chrono = { fin: 0, reste: 0, cle: '' }; navigator.vibrate?.([200, 100, 200]); dire('Terminé'); dessiner(); } }, 250);
 
 (async () => {
-  U = { ...U, ...(memoire.lire(CLE + '-ui') || {}) };
+  const { chrono: ch, montre: mo, hash, moi, cle, ...u } = memoire.lire(CLE + '-ui') || {}, qui = session.lire() || { moi, cle };
+  U = { ...U, ...u, moi: qui.moi || '', cle: qui.cle || '' };
+  if (ch && (!ch.fin || ch.fin > Date.now())) chrono = ch;
+  if (mo?.debut > Date.now() - 3600_000) montre = mo;
+  if (!location.hash && hash) history.replaceState(null, '', hash);
   if (EN_LIGNE) {
-    // Attend mes écritures en cours, et recommence si une autre est partie entre-temps.
-    const charger = async () => { let f; do { f = file; await f; const n = await (await fetch('/api/etat')).json(); if (f === file) E = n; } while (f !== file); };
-    await charger();
-    new EventSource('/api/flux').onmessage = async m => {
-      if (JSON.parse(m.data).client === MOI) return;
-      await charger(); const a = document.activeElement;
-      if (!a?.isContentEditable && !a?.matches('input:not([type=color]),textarea')) dessiner();
-    };
-  } else E = C.completer(memoire.lire(CLE) || C.depart(CATALOGUE));
-  dessiner();
+    await charger(); let deja = false;
+    const flux = new EventSource('/api/flux');
+    flux.onopen = () => { if (deja) { vider(); recharger(); } deja = true; };
+    flux.onmessage = m => { if (JSON.parse(m.data).client !== MOI) recharger(); };
+  } else {
+    E = C.completer(memoire.lire(CLE) || C.depart(CATALOGUE));
+    // Deux onglets ouverts sur le même fichier restent d'accord.
+    addEventListener('storage', e => { if (e.key === CLE && e.newValue) { E = C.completer(JSON.parse(e.newValue)); if (!occupe()) dessiner(); } });
+  }
+  dessiner(); if (sansMemoire) dire('Ce navigateur ne retient rien');
 })();

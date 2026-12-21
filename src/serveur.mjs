@@ -2,6 +2,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { C, PAGE, RACINE, DOSSIER, lire, modifier } from './magasin.mjs';
 
 const PORT = +(process.env.PORT || 4870);
@@ -26,7 +27,7 @@ const serveur = http.createServer(async (q, r) => {
       if (!/^application\/json/.test(q.headers['content-type'] || '')) return rendre(415, '{}');
       let t = ''; for await (const m of q) { t += m; if (t.length > 1_000_000) return rendre(413, '{}'); }
       const { chemin: c, valeur } = JSON.parse(t);
-      let m; try { m = modifier(e => { C.poser(e, c, valeur); }); } catch (e) { return rendre(400, JSON.stringify({ erreur: e.message })); }
+      let m; try { m = modifier(e => { C.poser(e, c, valeur); }); } catch (e) { return rendre(e.message === 'Données occupées' ? 503 : 400, JSON.stringify({ erreur: e.message })); }
       prevenir(m.version, q.headers['x-client']);
       return rendre(200, JSON.stringify({ version: m.version }));
     }
@@ -41,4 +42,6 @@ const serveur = http.createServer(async (q, r) => {
 });
 let attente;
 fs.watch(DOSSIER, () => { clearTimeout(attente); attente = setTimeout(() => { try { const v = lire().version; if (v !== connue) prevenir(v); } catch { /* fichier en cours d'écriture : un autre signal suit */ } }, 60); });
-serveur.listen(PORT, '127.0.0.1', () => console.log(`Carnet muscu : http://localhost:${serveur.address().port}`));
+const ouvrir = port => { if (process.argv.includes('--ouvrir')) spawn('cmd', ['/c', 'start', '', `http://localhost:${port}`], { stdio: 'ignore' }); };
+serveur.on('error', e => { if (e.code !== 'EADDRINUSE') throw e; console.log(`Déjà ouvert : http://localhost:${PORT}`); ouvrir(PORT); setTimeout(() => process.exit(), 1000); });
+serveur.listen(PORT, '127.0.0.1', () => { console.log(`Carnet muscu : http://localhost:${serveur.address().port}`); ouvrir(serveur.address().port); });

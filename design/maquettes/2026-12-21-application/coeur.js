@@ -109,6 +109,24 @@ const SPORTS = {
   escalade: { nom: 'Escalade', epreuves: [['Voie facile', 'reussi', 2], ['Voie moyenne', 'reussi', 2], ['Voie difficile', 'reussi', 2]] },
   gym: { nom: 'Gym et danse', epreuves: [['Équilibre', 'reussi', 3], ['Rotation', 'reussi', 3], ['Enchaînement', 'reussi', 2]] }, autre: { nom: 'Autre sport', epreuves: [['Épreuve', 'nombre', 1]] },
 };
+/** Les sports fournis, plus ceux ajoutés par le prof ou l'IA. */
+const sportsDe = e => ({ ...SPORTS, ...(e.sports || {}) });
+const verifierEpreuves = (l, er) => {
+  if (!Array.isArray(l) || !l.length || l.length > 8) return void er.push('épreuves : de 1 à 8');
+  l.forEach((x, i) => {
+    if (!String(x.nom || '').trim() || String(x.nom).length > 40) er.push(`épreuve ${i + 1} : un nom de 1 à 40 signes`);
+    if (!Object.hasOwn(MESURES, x.mesure)) er.push(`épreuve ${i + 1}, mesure : ${Object.keys(MESURES).join(', ')}`);
+    if (!Number.isInteger(x.essais) || x.essais < 1 || x.essais > 12) er.push(`épreuve ${i + 1}, essais : un entier de 1 à 12`);
+  });
+};
+function validerSport(e, cle, x) {
+  const er = [], nom = String(x.nom || '').trim();
+  if (!nom || nom.length > 30) er.push('nom : de 1 à 30 signes');
+  if (Object.entries(sportsDe(e)).some(([k, y]) => k !== cle && y.nom.toLowerCase() === nom.toLowerCase())) er.push('nom : ce sport existe déjà');
+  if (!Object.hasOwn(SPORTS, x.icone)) er.push(`icone : ${Object.keys(SPORTS).join(', ')}`);
+  verifierEpreuves(Array.isArray(x.epreuves) ? x.epreuves.map(([nom, mesure, essais]) => ({ nom, mesure, essais })) : null, er);
+  return er;
+}
 const RESSENTI_SPORT = ['Très dur', 'Dur', 'Ça va', 'Facile'];
 const essaisDe = (x, c) => [...Array(x.essais).keys()].map(i => c?.mesures?.[`${x.id}-${i}`] ?? null);
 /** Texte → valeur : secondes, mètres ou nombre. null si illisible. */
@@ -194,13 +212,8 @@ function validerSeance(e, s) {
   if (String(s.titre || '').length > 80) er.push('titre : 80 signes au plus');
   for (const c of s.classes || []) if (!e.classes.some(x => x.id === c)) er.push(`classe inconnue : ${c}`);
   if (s.type === 'sport') {
-    if (!Object.hasOwn(SPORTS, s.sport)) er.push(`sport : ${Object.keys(SPORTS).join(', ')}`);
-    if (!Array.isArray(s.epreuves) || !s.epreuves.length || s.epreuves.length > 8) er.push('épreuves : de 1 à 8');
-    else s.epreuves.forEach((x, i) => {
-      if (!String(x.nom || '').trim() || String(x.nom).length > 40) er.push(`épreuve ${i + 1} : un nom de 1 à 40 signes`);
-      if (!Object.hasOwn(MESURES, x.mesure)) er.push(`épreuve ${i + 1}, mesure : ${Object.keys(MESURES).join(', ')}`);
-      entier(x.essais, 1, 12, `épreuve ${i + 1}, essais`);
-    });
+    if (!Object.hasOwn(sportsDe(e), s.sport)) er.push(`sport : ${Object.keys(sportsDe(e)).join(', ')}`);
+    verifierEpreuves(s.epreuves, er);
     return { erreurs: er, avis: av };
   }
   if (s.type === 'classique') {
@@ -249,8 +262,8 @@ function validerDesign(d) {
 
 /* ---------- données de départ ---------- */
 const id = p => p + Math.random().toString(36).slice(2, 8);
-const uneSeance = (type, sport = 'course') => type === 'sport'
-  ? { id: id('s'), type, sport, titre: SPORTS[sport].nom, objectif: '', etat: 'brouillon', auteur: 'prof', classes: [], epreuves: SPORTS[sport].epreuves.map(x => uneEpreuve(...x)) }
+const uneSeance = (type, sport = 'course', sports = SPORTS) => type === 'sport'
+  ? { id: id('s'), type, sport, titre: sports[sport].nom, objectif: '', etat: 'brouillon', auteur: 'prof', classes: [], epreuves: sports[sport].epreuves.map(x => uneEpreuve(...x)) }
   : type === 'classique'
   ? { id: id('s'), type, titre: '', objectif: '', etat: 'brouillon', auteur: 'prof', classes: [], theme: 'volume', ...THEMES.volume.defaut, libre: true, ateliers: [{}, {}, {}] }
   : { id: id('s'), type, titre: '', objectif: '', etat: 'brouillon', auteur: 'prof', classes: [], format: 'amrap', duree: 10, parametre: '', libre: false,
@@ -333,6 +346,7 @@ function depart(catalogue) {
 }
 /** Données d'exemple des autres sports et codes de classe, ajoutés une seule fois, aussi à un état enregistré avant leur arrivée. */
 function completer(e) {
+  e.ia = { classes: true, publier: true, ...e.ia }; e.sports ??= {};
   if (e.acces) return e;
   e.acces = {};
   if (!e.classes.some(c => c.id === 'c1')) return e;
@@ -363,7 +377,7 @@ const coachValide = (e, c) => !!c?.coachId && classeDe(e, c.coachId)?.eleves.fin
 const seancesCoachees = (e, eleve, type) => Object.entries(e.carnets).filter(([k, c]) => c?.coachId === eleve && coachValide(e, c) && e.seances.find(s => s.id === k.split('/')[1])?.type === type).length;
 
 /** Écrit une valeur à un chemin ; undefined efface. Seules ces racines sont modifiables. */
-const RACINES = ['etablissements', 'classes', 'seances', 'exercices', 'permis', 'carnets', 'evals', 'cours', 'designs', 'ia', 'journal', 'codes', 'binomes', 'acces'];
+const RACINES = ['etablissements', 'classes', 'seances', 'exercices', 'permis', 'carnets', 'evals', 'cours', 'designs', 'ia', 'journal', 'codes', 'binomes', 'acces', 'sports'];
 function poser(e, chemin, valeur) {
   if (!Array.isArray(chemin) || !chemin.length || !RACINES.includes(chemin[0])) throw new Error('Chemin refusé');
   if (chemin.some(k => !['string', 'number'].includes(typeof k) || ['__proto__', 'constructor', 'prototype'].includes(String(k)))) throw new Error('Chemin refusé');
@@ -384,5 +398,5 @@ function poser(e, chemin, valeur) {
 globalThis.CARNET = { THEMES, CRITERES, CRITERES_PERMIS, ZONES, FAMILLES, RESSENTIS, MODIFS, NOREP, RECUPS, FORMATS, PALIERS, BERGER, EVALS, MOTIFS,
   chargeMax, chargeDeTravail, permisValide, pointsCircuit, palier, avancement, seancesDe, classeDe, pointsEleve, suggestion, note, contraste, surCouleur,
   validerSeance, validerDesign, uneSeance, depart, poser, id, nouveauCode, eleveDuCode, binomeDe, coachValide, seancesCoachees,
-  MESURES, SPORTS, RESSENTI_SPORT, essaisDe, lireMesure, secondes, ecrireMesure, resultat, uneEpreuve, nouveauCodeClasse, classeDuCode, completer };
+  sportsDe, validerSport, MESURES, SPORTS, RESSENTI_SPORT, essaisDe, lireMesure, secondes, ecrireMesure, resultat, uneEpreuve, nouveauCodeClasse, classeDuCode, completer };
 })();

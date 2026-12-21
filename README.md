@@ -3,7 +3,7 @@ Remplace les carnets de musculation Excel d'EPS : établissements, classes, séa
 
 ## Voir la maquette
 - Seule : ouvrir `design/maquettes/2026-12-21-application/A.html`. Les données restent dans le navigateur.
-- Avec le MCP : `npm start`, puis http://localhost:4870. Page et MCP partagent `data/etat.json`. Supprimer ce fichier remet les données d'exemple.
+- Avec le MCP : double-cliquer sur `Ouvrir le carnet.cmd`, ou `npm start` puis http://localhost:4870. Page et MCP partagent `data/etat.json`. Supprimer ce fichier remet les données d'exemple.
 
 Rien à installer, Node 22 ou plus. Tests : `npm test`.
 
@@ -11,7 +11,7 @@ Rien à installer, Node 22 ou plus. Tests : `npm test`.
 ```
 claude mcp add --scope user carnet-muscu -- node "C:/Users/G/Dev/1-produits/carnet-muscu/src/mcp.mjs"
 ```
-Une séance créée par une IA est un brouillon : le prof la publie depuis la page IA, où il règle aussi les accès.
+L'IA gère établissements, classes, élèves, sports, séances, exercices et designs. Le prof règle ses accès dans la page IA. Elle ne touche ni aux notes, ni aux codes d'accès, ni à ce qu'un élève a déjà rempli.
 
 ## Fichiers
 | Fichier | Rôle |
