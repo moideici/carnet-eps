@@ -17,6 +17,28 @@ test('AMRAP : comme AP49, points + bonus × coefficient', () => {
   const r = C.pointsCircuit(s('s4'), { niveau: 1, cases: { ...tour(7, [0, 1, 2, 3]), '7-0': 'pos' } });
   assert.deepEqual([r.pts, r.bonus, r.total, r.norep], [28, 70, 84, 1]);
 });
+test('autres sports : saisie, résultats et avancement', () => {
+  const l = (m, t) => C.lireMesure(m, t);
+  assert.deepEqual([l('temps', '12,34'), l('temps', '1:05,2'), l('temps', '1:75'), l('temps', 'abc'), l('distance', '4,257'), l('distance', '-1'), l('nombre', '7'), l('nombre', '7,5'), l('nombre', '')], [12.3, 65.2, null, null, 4.26, null, 7, null, null]);
+  assert.deepEqual([C.secondes(9.96), C.secondes(59.96), C.secondes(65.2), C.secondes(125)], ['10,0', '1:00,0', '1:05,2', '2:05,0']);
+  const x = (mesure, essais) => ({ id: 'l1', nom: 'X', mesure, essais }), c = (...v) => ({ mesures: Object.fromEntries(v.map((y, i) => [`l1-${i}`, y])) });
+  assert.equal(C.resultat(x('temps', 3), c(12.3, 11.9, 0)), '11,9 s'); assert.equal(C.resultat(x('distance', 2), c(4.2, 3.9)), '4,2 m'); assert.equal(C.resultat(x('nombre', 2), c(3, 4)), '7'); assert.equal(C.resultat(x('match', 4), c(1, 0, 1)), '2/3'); assert.equal(C.resultat(x('temps', 1), c(0)), 'Nul'); assert.equal(C.resultat(x('temps', 1), undefined), '');
+  assert.equal(C.avancement({ type: 'sport', epreuves: [x('reussi', 4)] }, c(1, 0)), .5);
+  for (const k of Object.keys(C.SPORTS)) assert.deepEqual(C.validerSeance(lire(), C.uneSeance('sport', k)).erreurs, [], k);
+});
+test('code classe : unique, et un ancien état est complété une seule fois', () => {
+  const e = structuredClone(lire()); assert.equal(C.classeDuCode(e, ' lt4k7 ').id, 'c1'); assert.ok(!C.classeDuCode(e, '')); assert.match(C.nouveauCodeClasse(e), /^[A-HJ-NP-Z2-9]{5}$/);
+  delete e.acces; e.classes = e.classes.filter(c => c.id !== 'c4'); e.seances = e.seances.filter(x => x.type !== 'sport');
+  const n = e.seances.length; C.completer(C.completer(e)); assert.equal(e.seances.length, n + 4); assert.equal(e.classes.filter(c => c.id === 'c4').length, 1);
+});
+test('MCP : séance d\'un autre sport, sans code ni accès dans les réponses', () => {
+  const r = appeler('create_session', { type: 'sport', sport: 'natation', titre: 'Crawl', classes: ['c4'] }); assert.equal(r.seance.epreuves.length, 2);
+  const n = appeler('update_session', { id: r.id, epreuves: [{ nom: '50 m', mesure: 'temps', essais: 2 }] }); assert.equal(n.seance.epreuves[0].nom, '50 m');
+  assert.throws(() => appeler('create_session', { type: 'sport', titre: 'X' }), /sport must be/); assert.throws(() => appeler('update_session', { id: r.id, theme: 'force' }), /does not apply/); assert.throws(() => appeler('update_session', { id: r.id, epreuves: [{ nom: '', mesure: 'poids', essais: 0 }] }), /nom[\s\S]*mesure[\s\S]*essais/);
+  modifier(e => { e.acces['c4-1'] = { pin: '4826', cle: 'secrete', essais: 0 }; });
+  const t = JSON.stringify([appeler('get_overview'), appeler('get_class_results', { classId: 'c4' })]); assert.match(t, /9,5 s/); assert.ok(!/4826|secrete|6A5HN/.test(t));
+  appeler('delete_draft', { id: r.id });
+});
 test('binôme : lié seulement quand les deux ont saisi le code de l\'autre', () => {
   const e = structuredClone(lire()), a = 'c1-1', b = 'c1-2';
   for (const x of [a, b, 'c1-3']) C.poser(e, ['codes', x], C.nouveauCode(e));

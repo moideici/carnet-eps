@@ -21,6 +21,8 @@ const CHAMPS = {
   ateliers: { type: 'array', minItems: 3, maxItems: 3, description: 'Machines only. Exactly 3 stations. Omit to let students choose their own', items: objet({ exo: S('Exercise id (module "classique")') }, ['exo']) },
   format: S('Circuits only. emom_alterne = one exercise per minute, in turn', { enum: Object.keys(C.FORMATS) }), duree: I('Circuits only. Minutes', 1, 60), parametre: S('Circuits only. What changes between levels, in French, e.g. "Charge et répétitions"', { maxLength: 80 }),
   niveaux: { type: 'array', minItems: 1, maxItems: 3, description: 'Circuits only. Difficulty levels, easiest first, same number of exercises in each', items: objet({ nom: S('French level name', { maxLength: 40 }), coef: { type: 'number', description: 'Score coefficient. Usual values: 0.6, 0.8, 1', exclusiveMinimum: 0, maximum: 2 }, tours: I('Rounds (or minutes for EMOM)', 1, 20), exos: { type: 'array', minItems: 1, maxItems: 6, items: EXO } }, ['nom', 'coef', 'tours', 'exos']) },
+  sport: S('Other sports only. Sport', { enum: Object.keys(C.SPORTS) }),
+  epreuves: { type: 'array', minItems: 1, maxItems: 8, description: 'Other sports only. Events, in order. Omit to get the usual ones for the sport. Prefer 1 to 3: students enter one measure at a time', items: objet({ nom: S('Short French name, e.g. "50 m"', { maxLength: 40 }), mesure: S('temps = stopwatch, distance = metres, nombre = count, reussi = done or missed, match = won or lost', { enum: Object.keys(C.MESURES) }), essais: I('Attempts', 1, 12) }, ['nom', 'mesure', 'essais']) },
   libre: { type: 'boolean', description: 'Circuits only. Students pick the exercises themselves (personal project)' }, repsLibres: { type: 'boolean', description: 'Circuits only. Students pick the repetitions' },
 };
 const COULEUR = d => S(d, { pattern: '^#[0-9a-fA-F]{6}$' });
@@ -32,10 +34,11 @@ const DESIGN = {
 
 /** Reporte les champs reçus sur la séance, sans en laisser passer d'autres. */
 function remplir(e, s, a) {
-  const permisPour = s.type === 'classique' ? ['titre', 'objectif', 'classes', 'theme', 'series', 'reps', 'charge', 'repos', 'ateliers'] : ['titre', 'objectif', 'classes', 'format', 'duree', 'parametre', 'niveaux', 'libre', 'repsLibres'];
+  const permisPour = s.type === 'sport' ? ['titre', 'classes', 'sport', 'epreuves'] : s.type === 'classique' ? ['titre', 'objectif', 'classes', 'theme', 'series', 'reps', 'charge', 'repos', 'ateliers'] : ['titre', 'objectif', 'classes', 'format', 'duree', 'parametre', 'niveaux', 'libre', 'repsLibres'];
   for (const k of Object.keys(a)) if (CHAMPS[k] && !permisPour.includes(k)) erreur(`"${k}" does not apply to a ${s.type} session`);
   if (a.theme && C.THEMES[a.theme]) Object.assign(s, { theme: a.theme }, C.THEMES[a.theme].defaut);
-  for (const k of permisPour) if (a[k] !== undefined && k !== 'ateliers' && k !== 'niveaux') s[k] = a[k];
+  for (const k of permisPour) if (a[k] !== undefined && !['ateliers', 'niveaux', 'epreuves'].includes(k)) s[k] = a[k];
+  if (a.epreuves) s.epreuves = a.epreuves.map(x => C.uneEpreuve(String(x.nom ?? ''), x.mesure, x.essais));
   if (a.ateliers) { s.libre = false; s.ateliers = a.ateliers.map(x => ({ exo: x.exo, zone: e.exercices.find(y => y.id === x.exo)?.zone })); }
   if (a.niveaux) s.niveaux = a.niveaux.map(n => ({ nom: String(n.nom), coef: n.coef, tours: n.tours, exos: (n.exos || []).map(x => ({ ...(x.exo ? { exo: x.exo } : {}), nom: e.exercices.find(y => y.id === x.exo)?.nom || x.nom || '', reps: String(x.reps ?? '') })) }));
   if (s.libre && s.type === 'circuit' && !a.niveaux && s.niveaux.length > 1) s.niveaux = [{ ...s.niveaux[0], nom: 'Au choix', coef: 1 }];
@@ -50,8 +53,8 @@ export const OUTILS = {
     run: () => { const e = lire(); return {
       access: { sessions: e.ia.seances, designs: e.ia.design, studentNames: e.ia.eleves },
       schools: e.etablissements.map(x => ({ id: x.id, nom: x.nom, classes: e.classes.filter(c => c.etab === x.id).map(c => ({ id: c.id, nom: c.nom, students: c.eleves.length, design: c.design })) })),
-      sessions: e.seances.map(s => ({ id: s.id, type: s.type, titre: s.titre, etat: s.etat, auteur: s.auteur, classes: s.classes, detail: s.type === 'classique' ? s.theme : s.format })),
-      designs: e.designs.map(d => ({ id: d.id, nom: d.nom })), themes: C.THEMES, zones: C.ZONES, families: C.FAMILLES, formats: C.FORMATS,
+      sessions: e.seances.map(s => ({ id: s.id, type: s.type, titre: s.titre, etat: s.etat, auteur: s.auteur, classes: s.classes, detail: s.type === 'sport' ? s.sport : s.type === 'classique' ? s.theme : s.format })),
+      designs: e.designs.map(d => ({ id: d.id, nom: d.nom })), themes: C.THEMES, zones: C.ZONES, families: C.FAMILLES, formats: C.FORMATS, sports: C.SPORTS, measures: C.MESURES,
       scoring: 'Each successful cell gives "pts". A complete round adds 10 bonus points (for emom, only with 15/20 s of rest). "coefSur" says what the level coefficient multiplies: the bonus, the total, or nothing.' }; } },
   list_exercises: { description: 'Exercise library: id, name, zone, muscles. Module "classique" = weight machines, "circuit" = bodyweight and light equipment.', readOnly: true,
     inputSchema: objet({ module: S('Library', { enum: ['classique', 'circuit'] }), zone: S('Zone or family from get_overview'), query: S('Text in the name or muscles') }, ['module']),
@@ -67,18 +70,20 @@ export const OUTILS = {
           const k = e.carnets[`${x.id}/${s.id}`];
           if (k && s.type === 'classique') for (const t of k.ateliers || []) { if (!t) continue; noter(t, 'classique'); if (t.modif != null) plus(modifications, C.MODIFS[t.modif]); for (const r of t.series || []) (r || []).forEach((v, m) => { if (v === 0) plus(erreurs, C.CRITERES[m]); }); }
           if (k && s.type === 'circuit') { noter(k.bilan, 'circuit'); for (const v of Object.values(k.cases || {})) if (C.NOREP[v]) plus(erreurs, C.NOREP[v]); }
-          return { student: e.ia.eleves ? x.prenom : `Élève ${i + 1}`, progress: Math.round(C.avancement(s, k) * 100), ...(k && s.type === 'circuit' ? { points: C.pointsCircuit(s, k).total, level: (k.niveau ?? 0) + 1 } : {}) };
+          if (k?.ressenti != null) { ressentis.Effort ??= {}; plus(ressentis.Effort, C.RESSENTI_SPORT[k.ressenti]); }
+          return { student: e.ia.eleves ? x.prenom : `Élève ${i + 1}`, progress: Math.round(C.avancement(s, k) * 100), ...(k && s.type === 'circuit' ? { points: C.pointsCircuit(s, k).total, level: (k.niveau ?? 0) + 1 } : {}), ...(k && s.type === 'sport' ? { results: Object.fromEntries(s.epreuves.map(x => [x.nom, C.resultat(x, k)])) } : {}) };
         });
         return { id: s.id, titre: s.titre, type: s.type, mistakes: erreurs, feelings: ressentis, requestedChanges: modifications, students };
       }) };
     } },
-  create_session: { description: 'Create a training session as a draft; the teacher reviews and publishes it. type "classique" = 3 weight-machine stations with a theme; type "circuit" = AMRAP, EMOM or FOR TIME with 1 to 3 levels. Call get_overview and list_exercises first and use real ids. All text in French.',
-    inputSchema: objet({ type: S('Session type', { enum: ['classique', 'circuit'] }), ...CHAMPS }, ['type', 'titre']),
+  create_session: { description: 'Create a training session as a draft; the teacher reviews and publishes it. type "classique" = 3 weight-machine stations with a theme; type "circuit" = AMRAP, EMOM or FOR TIME with 1 to 3 levels; type "sport" = any other sport (give "sport"; its usual events are filled in). Call get_overview and list_exercises first and use real ids. All text in French.',
+    inputSchema: objet({ type: S('Session type', { enum: ['classique', 'circuit', 'sport'] }), ...CHAMPS }, ['type', 'titre']),
     run: a => modifier(e => {
       permis(e, 'seances');
-      if (!['classique', 'circuit'].includes(a.type)) erreur('type must be classique or circuit');
+      if (!['classique', 'circuit', 'sport'].includes(a.type)) erreur('type must be classique, circuit or sport');
+      if (a.type === 'sport' && !Object.hasOwn(C.SPORTS, a.sport)) erreur(`sport must be one of: ${Object.keys(C.SPORTS).join(', ')}`);
       if (a.type === 'circuit' && !a.niveaux && !a.libre) erreur('A circuit needs "niveaux", or "libre": true');
-      const s = { ...C.uneSeance(a.type), auteur: 'ia' }, avis = remplir(e, s, a);
+      const s = { ...C.uneSeance(a.type, a.sport), auteur: 'ia' }, avis = remplir(e, s, a);
       e.seances.push(s); journal(e, `Séance créée : ${s.titre}`); return rendu(s, avis);
     }).resultat },
   update_session: { description: 'Change an unpublished session. Send only the fields to change. A published session cannot be changed: duplicate it with duplicate_session.', inputSchema: objet({ id: S('Session id'), ...CHAMPS }, ['id']),
@@ -119,7 +124,7 @@ export function appeler(nom, args = {}) {
 export function repondre(m) {
   const { method, params = {} } = m;
   if (method === 'initialize') return { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'carnet-muscu', version: '0.1.0' },
-    instructions: 'Carnet muscu: strength-training booklets for school PE classes (students are minors). Flow: get_overview, list_exercises, optionally get_class_results, then create_session. Everything you create is a draft that the teacher publishes. Keep loads and volumes inside the theme ranges. Write student-facing text in short, simple French.' };
+    instructions: 'Carnet muscu: PE booklets for school classes, strength training and other sports (students are minors). Flow: get_overview, list_exercises, optionally get_class_results, then create_session. Everything you create is a draft that the teacher publishes. Keep loads and volumes inside the theme ranges. Write student-facing text in short, simple French.' };
   if (method === 'ping') return {};
   if (method === 'tools/list') return { tools: Object.entries(OUTILS).map(([name, o]) => ({ name, description: o.description, inputSchema: o.inputSchema, annotations: { readOnlyHint: !!o.readOnly, destructiveHint: !!o.destructive, openWorldHint: false } })) };
   if (method === 'tools/call') { try { return { content: [{ type: 'text', text: JSON.stringify(appeler(params.name, params.arguments || {})) }] }; } catch (e) { return { content: [{ type: 'text', text: e.message }], isError: true }; } }

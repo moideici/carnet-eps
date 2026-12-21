@@ -6,6 +6,7 @@ const $ = (s, d = document) => d.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const range = n => [...Array(n).keys()];
 let E, U = { role: 'prof', etab: '', moi: '', filtre: 'classique', zone: '', q: '', onglet: 'carnets' };
+let montre = {}, porte = {};
 let chrono = { fin: 0, reste: 0, cle: '' };
 
 /* ---------- données ---------- */
@@ -36,6 +37,13 @@ const TR = {
   exos: '<path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v5H4zM13 14h7v5h-7z"/>', cours: '<path d="M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/>',
   ia: '<path d="M8 3v5M16 3v5M5 8h14v4a7 7 0 01-14 0zM12 19v3"/>', designs: '<path d="M4 20l1-4L16 5l3 3L8 19zM13 8l3 3"/>', plus: '<path d="M12 5v14M5 12h14"/>', retour: '<path d="M14 6l-6 6 6 6"/>', ok: '<path d="M5 12l5 5 9-10"/>',
   suppr: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', copie: '<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>', regler: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>', c0: '<path d="M12 6a2 2 0 100-4 2 2 0 000 4zM12 8v7M8 10h8M12 15l-3 7M12 15l3 7"/>', c1: '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>', c2: '<path d="M8 21h8L14 4h-4zM12 16l6-10"/>', c3: '<path d="M3 9h11a3 3 0 10-3-3M3 14h15a3 3 0 11-3 3M3 19h6"/>', c4: '<path d="M12 3v18M8 7L3 17h5zM16 7l5 10h-5z"/>', permis: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/>', note: '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>',
+  sortir: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>', cle: '<path d="M8 11a4 4 0 100 8 4 4 0 000-8zM11 12l9-9M16 7l3 3"/>',
+  circuit: '<path d="M4 12a8 8 0 0114-5l2 2M20 4v5h-5M20 12a8 8 0 01-14 5l-2-2M4 20v-5h5"/>',
+  course: '<path d="M12 7a7 7 0 100 14 7 7 0 000-14zM12 14v-4M9 3h6M12 3v4M18 6l2 2"/>', demifond: '<path d="M8 5h8a7 7 0 010 14H8A7 7 0 018 5zM8 9.500h8a2.500 2.500 0 010 5H8a2.500 2.500 0 010-5z"/>',
+  saut: '<path d="M3 15C5 4 14 4 17 13M13 11l4 3 3-5M3 20h18"/>', lancer: '<path d="M3 21L20 4M14 4h6v6M3 12a9 9 0 017-8"/>',
+  natation: '<path d="M18 6.500a2 2 0 100 4 2 2 0 000-4zM4 13l6-7 5 6M2 16c2 0 2 1.500 5 1.500S9.500 16 12 16s2.500 1.500 5 1.500S20 16 22 16M2 21c2 0 2-1.500 5-1.500S9.500 21 12 21s2.500-1.500 5-1.500S20 21 22 21"/>',
+  raquette: '<path d="M14.500 3a6 6 0 100 12 6 6 0 000-12zM10 13.500L4 20M12 5.500l6 6M10 8.500l5 5M17 5.500l-6 6M19 8.500l-5 5"/>', collectif: '<path d="M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3v18M6 5.500c3.500 4 3.500 9 0 13M18 5.500c-3.500 4-3.500 9 0 13"/>',
+  escalade: '<path d="M2 20l8-13 4 6 2-3 6 10zM10 7V2l4 1.500L10 5"/>', gym: '<path d="M8 2v9M16 2v9M8 11a4 4 0 100 8 4 4 0 000-8zM16 11a4 4 0 100 8 4 4 0 000-8z"/>', autre: '<path d="M5 21V4h14l-3 4 3 4H5"/>',
   eleve: '<path d="M12 12a4 4 0 100-8 4 4 0 000 8zM5 21c0-4 3-6 7-6s7 2 7 6"/>', lire: '<path d="M8 5l11 7-11 7z"/>', pause: '<path d="M8 5v14M16 5v14"/>', zero: '<path d="M4 12a8 8 0 108-8H8M8 1L5 4l3 3"/>', edit: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${TR[n]}</svg>`;
@@ -64,7 +72,7 @@ function barre(faits, n, style = '') {
   const disque = (rang, i) => `<i class="${rang < faits ? 'on' : ''}" style="height:${h(i)}px"></i>`;
   return `<div class="barre" style="${style}" role="img" aria-label="${faits} sur ${n}">${range(g).map(i => disque(i * 2, i)).reverse().join('')}<u></u>${range(d).map(i => disque(i * 2 + 1, i)).join('')}</div>`;
 }
-const disques = (s, c) => { const n = s.type === 'classique' ? (c?.series || s.series) * 3 : (s.niveaux[c?.niveau ?? 0] || s.niveaux[0]).tours; return [Math.round(C.avancement(s, c) * n), n]; };
+const disques = (s, c) => { const n = s.type === 'sport' ? s.epreuves.reduce((t, x) => t + x.essais, 0) : s.type === 'classique' ? (c?.series || s.series) * 3 : (s.niveaux[c?.niveau ?? 0] || s.niveaux[0]).tours; return [Math.round(C.avancement(s, c) * n), n]; };
 const coulSeance = (s, c) => s.type === 'classique' ? coulTheme(c?.theme || s.theme) : '--c:var(--p)';
 const designDe = classe => E.designs.find(d => d.id === classe?.design) || E.designs[0];
 const styleDesign = d => { const k = d.couleurs; return `--p:${k.principale};--c:${k.principale};--sp:${C.surCouleur(k.principale)};--f:${k.fond};--s:${k.surface};--t:${k.texte};--a:${k.accent};--r:${d.rayon}px;--l:${d.largeur}%;--doux:color-mix(in srgb,var(--t) 68%,var(--s));--trait:color-mix(in srgb,var(--t) 16%,var(--s));--creux:color-mix(in srgb,var(--t) 6%,var(--s));--teinte:color-mix(in srgb,var(--p) 12%,var(--s))`; };
@@ -76,8 +84,14 @@ const jeu = cle => (U.j ??= {})[cle] ??= {};
 const pas = (chemin, v, mi, ma, st, t, u = '') => { const f = n => Math.min(ma, Math.max(mi, Math.round(n * 100) / 100)), k = esc(JSON.stringify(chemin)); return `<div class="pas"><span>${t}</span><div><button data-k="${k}-" aria-label="${t}, moins" ${act('poser', chemin, f(v - st))}>−</button><b class="num">${String(v).replace('.', ',')}<small>${u}</small></b><button data-k="${k}+" aria-label="${t}, plus" ${act('poser', chemin, f(v + st))}>+</button></div></div>`; };
 const image = (x, c = '') => `<span class="im ${c}">${x?.img ? `<img src="img/${esc(x.img)}.webp" alt="" loading="lazy">` : ic('seances')}</span>`;
 /** Couleur et nom courts d'une séance. */
-const famille = s => s.type === 'classique' ? C.THEMES[s.theme].nom : C.FORMATS[s.format].nom;
-const exosDe = s => (s.type === 'classique' ? s.ateliers : s.niveaux[0].exos).map(a => exoDe(a.exo)).filter(Boolean);
+const picto = s => `<span class="picto">${ic(s.sport)}</span>`;
+const sorte = s => s.type === 'sport' ? s.sport : s.type;
+const SORTES = { classique: 'Machines', circuit: 'Circuits', ...Object.fromEntries(Object.entries(C.SPORTS).map(([k, x]) => [k, x.nom])) };
+const aMuscu = classe => C.seancesDe(E, classe.id).some(s => s.type !== 'sport');
+/** Résultat court d'un élève, montré dans les listes. */
+const court = (s, c) => !c ? '' : s.type === 'sport' ? C.resultat(s.epreuves[0], c) : s.type === 'circuit' ? C.pointsCircuit(s, c).total + ' pts' : '';
+const famille = s => s.type === 'sport' ? C.SPORTS[s.sport].nom : s.type === 'classique' ? C.THEMES[s.theme].nom : C.FORMATS[s.format].nom;
+const exosDe = s => s.type === 'sport' ? [] : (s.type === 'classique' ? s.ateliers : s.niveaux[0].exos).map(a => exoDe(a.exo)).filter(Boolean);
 const reglage = (s, c) => { const theme = c.theme || s.theme; return { ...C.THEMES[theme].defaut, ...(theme === s.theme ? { series: s.series, reps: s.reps, charge: s.charge, repos: s.repos } : {}), ...Object.fromEntries(['series', 'reps', 'charge', 'repos'].filter(k => c[k] != null).map(k => [k, c[k]])), theme }; };
 const serieFaite = (a, k) => (a?.series?.[k] || []).filter(x => x != null).length === 5;
 const TONS = ['#F5988F', '#FFB877', '#FFDB70', '#A9DDB0', '#7FD0A0'];
@@ -86,12 +100,12 @@ const question = (t, mots, f, couleurs = true) => `<div class="question"><h2>${t
 const fait = (s, c) => { const [a, n] = disques(s, c); return a >= n; };
 
 /* ---------- pages prof ---------- */
-const NAV = [['classes', 'Classes'], ['seances', 'Séances'], ['exos', 'Exercices'], ['cours', 'Cours'], ['designs', 'Designs'], ['ia', 'IA']];
+const NAV = [['classes', 'Classes'], ['seances', 'Séances'], ['exos', 'Muscu'], ['designs', 'Designs'], ['ia', 'IA']];
 function coque(page, dedans) {
   const attente = E.seances.filter(s => s.auteur === 'ia' && s.etat === 'brouillon').length;
   return `<header class="haut"><select aria-label="Établissement" data-u="etab">${opts([...E.etablissements.map(x => [x.id, x.nom]), ['+', '+ Établissement']], U.etab)}</select>
   <nav>${NAV.map(([k, t]) => `<a href="#/${k}" class="${page === k ? 'ici' : ''}">${ic(k)}<span>${t}</span>${k === 'ia' && attente ? `<b>${attente}</b>` : ''}</a>`).join('')}</nav>
-  <a class="versEleve" href="#/moi">${ic('eleve')}<span>Vue élève</span></a></header><main>${dedans}</main>`;
+  <a class="versEleve" href="#/entrer">${ic('eleve')}<span>Vue élève</span></a></header><main>${dedans}</main>`;
 }
 const tete = (t, droite = '', retour = '') => `<div class="tete">${retour ? `<a class="retour" href="${retour}" aria-label="Retour">${ic('retour')}</a>` : ''}<h1>${t}</h1>${droite}</div>`;
 const vide = t => `<div class="vide">${t}</div>`;
@@ -106,7 +120,8 @@ const P = {
   },
   classe(id) {
     const c = E.classes.find(x => x.id === id); if (!c) return P.classes();
-    const ss = C.seancesDe(E, id), o = U.onglet, k = (e, s) => E.carnets[`${e.id}/${s.id}`];
+    if (!c.code) ecrire(['classes', id, 'code'], C.nouveauCodeClasse(E));
+    const ss = C.seancesDe(E, id), muscu = aMuscu(c), o = muscu ? U.onglet : 'carnets', k = (e, s) => E.carnets[`${e.id}/${s.id}`];
     const tuile = (e, vers, v, plein, txt, coul) => `<a class="el ${plein ? 'plein' : ''}" href="${vers}" style="--v:${v}%;${coul}"><b>${esc(e.prenom)}</b><span class="num">${txt}</span></a>`;
     let t = '';
     if (!c.eleves.length) t = vide('Aucun élève');
@@ -114,15 +129,15 @@ const P = {
       const s = ss.find(x => x.id === U.seance) || ss.find(x => c.eleves.some(e => !fait(x, k(e, x)))) || ss[0];
       t = !s ? vide('Aucune séance') : `<div class="ruban">${ss.map(x => `<button aria-pressed="${x === s}" style="${coulSeance(x)}" ${act('voirSeance', x.id)}><small>${famille(x)}</small><b>${esc(titre(x))}</b></button>`).join('')}</div>
       <div class="bilan" style="${coulSeance(s)}"><b class="gros num">${c.eleves.filter(e => fait(s, k(e, s))).length}<small>/${c.eleves.length}</small></b><span>ont fini</span></div>
-      <div class="eleves">${c.eleves.map(e => { const x = k(e, s), v = Math.round(C.avancement(s, x) * 100); return tuile(e, `#/carnet/${e.id}/${s.id}`, v, v >= 100, x && s.type === 'circuit' ? C.pointsCircuit(s, x).total + ' pts' : v >= 100 ? ic('ok') : v ? v + ' %' : '', coulSeance(s, x)); }).join('')}</div>`;
+      <div class="eleves">${c.eleves.map(e => { const x = k(e, s), v = Math.round(C.avancement(s, x) * 100); return tuile(e, `#/carnet/${e.id}/${s.id}`, v, v >= 100, court(s, x) ? court(s, x) : v >= 100 ? ic('ok') : v ? v + ' %' : '', coulSeance(s, x)); }).join('')}</div>`;
     } else if (o === 'permis') t = `<div class="eleves">${c.eleves.map(e => { const l = Object.values(E.permis[e.id] || {}), n = l.filter(C.permisValide).length; return tuile(e, `#/eleve/${e.id}/permis`, l.length ? n / l.length * 100 : 0, l.length && n === l.length, l.length ? `${n}/${l.length}` : '', '--c:var(--ok)'); }).join('')}</div>`;
     else t = `<div class="eleves">${c.eleves.map(e => { const l = ['classique', 'circuit'].map(m => C.note(E, e.id, m)), n = l.reduce((a, b) => a + b.remplies, 0), tot = l[0].lignes + l[1].lignes; return tuile(e, `#/eleve/${e.id}/note`, n / tot * 100, n === tot, l.filter(x => x.remplies === x.lignes).map(x => x.sur20 + '/20').join(' · ') || (n ? 'en cours' : ''), '--c:var(--p)'); }).join('')}</div>`;
-    return coque('classes', tete(esc(c.nom), `${seg('onglet', [['carnets', 'Séances'], ['permis', 'Permis'], ['notes', 'Notes']], o)}<button class="b rond" aria-label="Ajouter des élèves" ${act('eleves', id)}>${ic('plus')}</button><button class="b rond" aria-label="Modifier la classe" ${act('classe', id)}>${ic('edit')}</button>`, '#/classes') + t);
+    return coque('classes', tete(esc(c.nom), `${muscu ? seg('onglet', [['carnets', 'Séances'], ['permis', 'Permis'], ['notes', 'Notes']], o) : ''}<button class="b codeclasse num" aria-label="Code classe" ${act('codeClasse', id)}>${ic('cle')}${c.code}</button><button class="b plein" ${act('nouvelle', id)}>${ic('plus')}Séance</button><button class="b rond" aria-label="Ajouter des élèves" ${act('eleves', id)}>${ic('eleve')}</button><button class="b rond" aria-label="Modifier la classe" ${act('classe', id)}>${ic('edit')}</button>`, '#/classes') + t);
   },
   eleve(id, onglet = 'seances', exo) {
     const x = eleveDe(id), c = C.classeDe(E, id); if (!x) return P.classes();
     if (exo && exoDe(exo) && onglet === 'permis') return coque('classes', tete(esc(x.prenom), '', `#/eleve/${id}/permis`) + `<div class="col">${unPermis(id, exo)}</div>`);
-    return coque('classes', tete(esc(x.prenom), `${seg('aller', [[`#/eleve/${id}`, 'Séances'], [`#/eleve/${id}/permis`, 'Permis'], [`#/eleve/${id}/note`, 'Notes']], `#/eleve/${id}${onglet === 'seances' ? '' : '/' + onglet}`)}<button class="b rond danger" aria-label="Retirer l'élève" ${act('retirer', c.id, id)}>${ic('suppr')}</button>`, `#/classe/${c.id}`) + (onglet === 'permis' ? permis(id, `#/eleve/${id}/permis/`) : `<div class="col">${onglet === 'note' ? evaluation(id, true) : seancesEleve(id, `#/carnet/${id}/`)}</div>`));
+    return coque('classes', tete(esc(x.prenom), `${aMuscu(c) ? seg('aller', [[`#/eleve/${id}`, 'Séances'], [`#/eleve/${id}/permis`, 'Permis'], [`#/eleve/${id}/note`, 'Notes']], `#/eleve/${id}${onglet === 'seances' ? '' : '/' + onglet}`) : ''}${E.acces[id] ? `<button class="b" ${act('oublier', id)}>${ic('cle')}Code oublié</button>` : ''}<button class="b rond danger" aria-label="Retirer l'élève" ${act('retirer', c.id, id)}>${ic('suppr')}</button>`, `#/classe/${c.id}`) + (onglet === 'permis' ? permis(id, `#/eleve/${id}/permis/`) : `<div class="col">${onglet === 'note' ? evaluation(id, true) : seancesEleve(id, `#/carnet/${id}/`)}</div>`));
   },
   carnet(id, sid) {
     const x = eleveDe(id), s = seanceDe(sid); if (!x || !s) return P.classes();
@@ -130,16 +145,17 @@ const P = {
     return coque('classes', tete(esc(x.prenom), c ? `<button class="b" ${act('jeu', cle, { saisie: !saisir })}>${ic(saisir ? 'ok' : 'edit')}${saisir ? 'Résumé' : 'Remplir'}</button>` : '', `#/classe/${C.classeDe(E, id).id}`) + `<div class="col">${saisir ? joueur(id, s) : recap(id, s, c)}</div>`);
   },
   seances() {
-    const l = E.seances.filter(s => s.type === U.filtre).sort((a, b) => (a.etat === 'publiee') - (b.etat === 'publiee'));
-    return coque('seances', tete('Séances', `${seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre)}<button class="b plein" ${act('nouvelle', U.filtre)}>${ic('plus')}Séance</button>`) + `<div class="cartes">${l.map(s => { const x = exosDe(s).slice(0, 3); return `<a class="seance" href="#/seance/${s.id}" style="${coulSeance(s)}"><div class="mos">${x.length ? x.map(y => image(y)).join('') : `<span class="libre">${ic('eleve')}Au choix</span>`}</div><div class="bas"><small>${famille(s)}${s.etat === 'brouillon' ? ` · Brouillon${s.auteur === 'ia' ? ' IA' : ''}` : ''}</small><b class="gros">${esc(titre(s))}</b></div></a>`; }).join('')}</div>`);
+    const sortes = Object.keys(SORTES).filter(k => E.seances.some(s => sorte(s) === k)), l = E.seances.filter(s => !sortes.includes(U.sport) || sorte(s) === U.sport).sort((a, b) => (a.etat === 'publiee') - (b.etat === 'publiee'));
+    return coque('seances', tete('Séances', `<button class="b plein" ${act('nouvelle')}>${ic('plus')}Séance</button>`) + `<div class="choix ligne">${sortes.map(k => `<button aria-pressed="${U.sport === k}" ${act('sport', k)}>${SORTES[k]}</button>`).join('')}</div><div class="cartes">${l.map(s => { const x = exosDe(s).slice(0, 3); return `<a class="seance" href="#/seance/${s.id}" style="${coulSeance(s)}"><div class="mos">${s.type === 'sport' ? picto(s) : x.length ? x.map(y => image(y)).join('') : `<span class="libre">${ic('eleve')}Au choix</span>`}</div><div class="bas"><small>${famille(s)}${s.etat === 'brouillon' ? ` · Brouillon${s.auteur === 'ia' ? ' IA' : ''}` : ''}</small><b class="gros">${esc(titre(s))}</b></div></a>`; }).join('')}</div>`);
   },
   seance(id) {
     const s = seanceDe(id); if (!s) return P.seances();
     const v = C.validerSeance(E, s), p = (...k) => ['seances', id, ...k];
     const haut = `<div class="tete"><a class="retour" href="#/seances" aria-label="Retour">${ic('retour')}</a><input class="titre gros" aria-label="Titre" placeholder="Titre" maxlength="80" data-p="${esc(JSON.stringify(p('titre')))}" data-t="texte" value="${esc(s.titre)}"><button class="b rond" aria-label="Dupliquer" ${act('dupliquer', id)}>${ic('copie')}</button><button class="b rond danger" aria-label="Supprimer la séance" ${act('supprimer', id)}>${ic('suppr')}</button><button class="b ${s.etat === 'publiee' ? '' : 'plein'}" ${act('publier', id)}>${s.etat === 'publiee' ? 'Dépublier' : 'Publier'}</button></div>
-      <div class="rang ligne"><div class="choix">${E.classes.map(c => `<button aria-pressed="${s.classes.includes(c.id)}" ${act('affecter', id, c.id)}>${esc(c.nom)}</button>`).join('')}</div><input class="nu but" aria-label="Objectif" placeholder="Objectif" data-p="${esc(JSON.stringify(p('objectif')))}" data-t="texte" value="${esc(s.objectif)}"></div>`;
+      <div class="rang ligne"><div class="choix">${E.classes.map(c => `<button aria-pressed="${s.classes.includes(c.id)}" ${act('affecter', id, c.id)}>${esc(c.nom)}</button>`).join('')}</div>${s.type === 'sport' ? '' : `<input class="nu but" aria-label="Objectif" placeholder="Objectif" data-p="${esc(JSON.stringify(p('objectif')))}" data-t="texte" value="${esc(s.objectif)}">`}</div>`;
     let corps;
-    if (s.type === 'classique') corps = `<div class="themes">${Object.entries(C.THEMES).map(([k, t]) => `<button aria-pressed="${k === s.theme}" style="${coulTheme(k)}" ${act('theme', k)}><b class="gros">${t.nom}</b></button>`).join('')}</div>
+    if (s.type === 'sport') corps = `<div class="epreuves">${s.epreuves.map((x, i) => `<section class="niveau"><div class="rang"><input class="titre gros" aria-label="Épreuve ${i + 1}" placeholder="Épreuve" maxlength="40" data-p="${esc(JSON.stringify(p('epreuves', x.id, 'nom')))}" data-t="texte" value="${esc(x.nom)}">${s.epreuves.length > 1 ? `<button class="b rond danger" aria-label="Retirer ${esc(x.nom)}" ${act('retirerEpreuve', id, x.id)}>${ic('suppr')}</button>` : ''}</div><div class="choix clair">${Object.entries(C.MESURES).map(([k, m]) => `<button aria-pressed="${x.mesure === k}" ${act('changerMesure', id, x.id, k)}>${m.nom}</button>`).join('')}</div>${pas(p('epreuves', x.id, 'essais'), x.essais, 1, 12, 1, x.mesure === 'match' ? 'Matchs' : 'Essais')}</section>`).join('')}${s.epreuves.length < 8 ? `<button class="tuile trou" ${act('epreuve', id)}>${ic('plus')}<b>Épreuve</b></button>` : ''}</div>`;
+    else if (s.type === 'classique') corps = `<div class="themes">${Object.entries(C.THEMES).map(([k, t]) => `<button aria-pressed="${k === s.theme}" style="${coulTheme(k)}" ${act('theme', k)}><b class="gros">${t.nom}</b></button>`).join('')}</div>
       <div class="pasx" style="${coulTheme(s.theme)}">${pas(p('series'), s.series, 1, 8, 1, 'Séries')}${pas(p('reps'), s.reps, 1, 50, 1, 'Répétitions')}${pas(p('charge'), s.charge, 10, 100, 5, 'Charge', '%')}${pas(p('repos'), s.repos, 0, 600, 15, 'Repos', 's')}</div>${v.avis.map(a => `<p class="avis">${esc(a)}</p>`).join('')}
       <div class="rang ligne"><h2>Ateliers</h2><span class="pousse" style="width:250px">${inter(p('libre'), s.libre, "L'élève choisit")}</span></div>${s.libre ? '' : `<div class="trois">${s.ateliers.map((a, i) => { const x = exoDe(a.exo); return `<button class="atelier" ${act('choisir', ['S', id, i])}>${x ? image(x) + `<b class="gros">${esc(x.nom)}</b><span class="doux">${esc(a.zone)}</span>` : `<span class="im trou">${ic('plus')}</span><b class="gros">Atelier ${i + 1}</b>`}</button>`; }).join('')}</div>`}`;
     else corps = `<div class="rang ligne">${seg('format', Object.entries(C.FORMATS).map(([k, f]) => [k, f.nom]), s.format)}<input class="nu but" aria-label="Paramètre qui change" placeholder="Ce qui change entre niveaux" data-p="${esc(JSON.stringify(p('parametre')))}" data-t="texte" value="${esc(s.parametre)}"></div>
@@ -148,14 +164,14 @@ const P = {
       <div class="rang ligne"><button class="b" ${act('nbExos', id, 1)}>${ic('plus')}Exercice</button><button class="b" ${act('nbExos', id, -1)}>− Exercice</button>${s.niveaux.length < 3 ? `<button class="b" ${act('nbNiv', id, 1)}>${ic('plus')}Niveau</button>` : ''}${s.niveaux.length > 1 ? `<button class="b" ${act('nbNiv', id, -1)}>− Niveau</button>` : ''}</div>`;
     return coque('seances', haut + corps);
   },
-  exos() { return coque('exos', tete('Exercices', `${seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre)}<button class="b plein" ${act('exo')}>${ic('plus')}Exercice</button>`) + bibliotheque()); },
-  cours() { return coque('cours', tete('Cours') + cours(true)); },
+  exos() { return coque('exos', tete('Muscu', `${seg('aller', [['#/exos', 'Exercices'], ['#/cours', 'Cours']], '#/exos')}${seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre)}<button class="b plein" ${act('exo')}>${ic('plus')}Exercice</button>`) + bibliotheque()); },
+  cours() { return coque('exos', tete('Muscu', seg('aller', [['#/exos', 'Exercices'], ['#/cours', 'Cours']], '#/cours')) + cours(true)); },
   designs() {
     return coque('designs', tete('Designs', `<button class="b plein" ${act('design')}>${ic('plus')}Design</button>`) + `<div class="cartes">${E.designs.map(d => `<div class="undesign"><button aria-label="Modifier ${esc(d.nom)}" ${act('design', d.id)}>${apercu(d)}</button><div class="choix">${E.classes.map(c => `<button aria-pressed="${c.design === d.id}" ${act('poser', ['classes', c.id, 'design'], d.id)}>${esc(c.nom)}</button>`).join('')}</div></div>`).join('')}</div>`);
   },
   ia() {
     const b = E.seances.filter(s => s.auteur === 'ia' && s.etat === 'brouillon'), racine = document.body.dataset.racine || decodeURIComponent(location.pathname).replace(/^\/(?=[A-Z]:)/i, '').replace(/\/design\/.*$/, ''), commande = `claude mcp add --scope user carnet-muscu -- node "${racine}/src/mcp.mjs"`;
-    return coque('ia', tete('IA', `<span class="etat ${EN_LIGNE ? 'on' : ''}">${EN_LIGNE ? 'Connectée' : 'Hors ligne'}</span>`) + `<div class="deux"><div>${b.length ? b.map(s => { const x = exosDe(s).slice(0, 3); return `<div class="arelire" style="${coulSeance(s)}"><div class="mos">${x.length ? x.map(y => image(y)).join('') : `<span class="libre">${ic('eleve')}Au choix</span>`}</div><div class="rang"><div><small>${famille(s)}</small><b class="gros">${esc(titre(s))}</b></div><span class="rang pousse"><a class="b" href="#/seance/${s.id}">Ouvrir</a><button class="b plein" ${act('publier', s.id)}>Publier</button></span></div></div>`; }).join('') : vide('Rien à relire')}
+    return coque('ia', tete('IA', `<span class="etat ${EN_LIGNE ? 'on' : ''}">${EN_LIGNE ? 'Connectée' : 'Hors ligne'}</span>`) + `<div class="deux"><div>${b.length ? b.map(s => { const x = exosDe(s).slice(0, 3); return `<div class="arelire" style="${coulSeance(s)}"><div class="mos">${s.type === 'sport' ? picto(s) : x.length ? x.map(y => image(y)).join('') : `<span class="libre">${ic('eleve')}Au choix</span>`}</div><div class="rang"><div><small>${famille(s)}</small><b class="gros">${esc(titre(s))}</b></div><span class="rang pousse"><a class="b" href="#/seance/${s.id}">Ouvrir</a><button class="b plein" ${act('publier', s.id)}>Publier</button></span></div></div>`; }).join('') : vide('Rien à relire')}
     ${E.journal.length ? `<ul class="journal">${E.journal.slice(-12).reverse().map(j => `<li><span class="num doux">${new Date(j.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>${esc(j.texte)}</li>`).join('')}</ul>` : ''}</div>
     <div class="bloc"><h2>Elle peut</h2>${inter(['ia', 'seances'], E.ia.seances, 'Créer des séances')}${inter(['ia', 'design'], E.ia.design, 'Créer des designs')}${inter(['ia', 'eleves'], E.ia.eleves, 'Voir les prénoms')}<button class="b" title="${esc(commande)}" ${act('copier', commande)}>${ic('copie')}Commande MCP</button></div></div>`);
   },
@@ -164,7 +180,7 @@ const P = {
 /* ---------- carnet de l'élève : une chose à la fois ---------- */
 function joueur(id, s) {
   const cle = `${id}/${s.id}`, c = E.carnets[cle] || {};
-  return `<div class="jeu" style="${coulSeance(s, c)}">${s.type === 'classique' ? jeuMachines(id, s, c, cle) : jeuCircuit(id, s, c, cle)}</div>`;
+  return `<div class="jeu" style="${coulSeance(s, c)}">${s.type === 'sport' ? jeuSport(id, s, c, cle) : s.type === 'classique' ? jeuMachines(id, s, c, cle) : jeuCircuit(id, s, c, cle)}</div>`;
 }
 const repos = cle => `<div class="repos"><span class="rond-chrono" data-anneau="${chrono.total}"><b class="gros num" data-chrono="${cle}">${mmss(resteChrono())}</b><span>Repos</span></span><button class="b gr" ${act('zero')}>Passer</button></div>`;
 function jeuMachines(id, s, c, cle) {
@@ -189,6 +205,20 @@ function jeuMachines(id, s, c, cle) {
   if (e === 'fini') return `${tete3}${carte}<button class="b fort gr" ${act('jeu', cle, { at: null, k: null })}>Suite</button>`;
   return `${tete3}${carte}<button class="b fort gr" ${act('serie', cle, i, k, [1, 1, 1, 1, 1])}>${ic('ok')}Série ${k + 1} réussie</button><button class="b" ${act('jeu', cle, { corr: [1, 1, 1, 1, 1], k })}>À corriger</button>${s.libre && !a.series ? `<button class="b sans" ${act('choisir', ['E', cle, i])}>Changer d'exercice</button>` : ''}`;
 }
+/** Autres sports : une seule mesure à l'écran. */
+function jeuSport(id, s, c, cle) {
+  const j = jeu(cle), tous = s.epreuves.flatMap(x => C.essaisDe(x, c).map((v, i) => [x, i, v]));
+  const [x, i, v] = tous.find(t => j.pos && t[0].id === j.pos[0] && t[1] === j.pos[1]) || tous.find(t => t[2] == null) || [];
+  if (!x) return c.ressenti == null ? question("C'était comment ?", C.RESSENTI_SPORT, m => act('poser', ['carnets', cle, 'ressenti'], m)) : recap(id, s, c);
+  const m = x.mesure, mots = C.MESURES[m].mots, l = C.essaisDe(x, c), tourne = montre.cle === `${cle}/${x.id}-${i}`, val = j.v ?? (v == null || mots ? null : m === 'temps' ? C.secondes(v) : String(v).replace('.', ','));
+  const valider = `<button class="b fort gr" data-valider ${act('mesurer', cle, x.id, i)}>${ic('ok')}Valider</button>`, nul = `<button class="b" ${act('mesurer', cle, x.id, i, 0)}>Nul</button>`;
+  const champ = (mode, unite, vide) => `<label class="saisir"><input class="gros num" data-mes aria-label="${esc(x.nom)}" inputmode="${mode}" autocomplete="off" maxlength="8" placeholder="${vide}" value="${esc(val ?? '')}"><b>${unite}</b></label>`;
+  return `${s.epreuves.length > 1 ? `<div class="etapes">${s.epreuves.map((y, n) => { const ok = C.essaisDe(y, c).every(w => w != null); return `<button aria-label="${esc(y.nom)}" aria-pressed="${y === x}" class="${ok ? 'ok' : ''}" ${act('jeu', cle, { pos: [y.id, Math.max(0, C.essaisDe(y, c).indexOf(null))], v: null })}>${ok ? ic('ok') : n + 1}</button>`; }).join('')}</div>` : ''}
+  <h2 class="epreuve gros">${esc(x.nom)}</h2>${x.essais > 1 ? `<div class="series">${l.map((w, n) => `<button aria-label="Essai ${n + 1}" aria-pressed="${n === i}" class="${w == null ? '' : mots && !w ? 'mi' : 'ok'}" ${act('jeu', cle, { pos: [x.id, n], v: null })}>${n + 1}</button>`).join('')}</div>` : ''}
+  ${mots ? `<div class="ouinon"><button class="oui" ${act('mesurer', cle, x.id, i, 1)}>${ic('ok')}${mots[0]}</button><button class="nonn" ${act('mesurer', cle, x.id, i, 0)}><span>✕</span>${mots[1]}</button></div>`
+    : m === 'temps' ? tourne ? `<button class="depart tourne" ${act('stop', cle)}><b class="gros num" data-montre>0,0</b><span>Stop</span></button>` : val != null ? `${champ('text', '', '0,0')}${valider}<button class="b" ${act('partir', cle, x.id, i)}>Refaire</button>` : `<button class="depart" ${act('partir', cle, x.id, i)}><b class="gros">Départ</b></button><div class="deuxb"><button class="b" ${act('jeu', cle, { v: '' })}>Écrire</button>${nul}</div>`
+    : m === 'distance' ? `${champ('decimal', 'm', '0,00')}${valider}${nul}` : `<div class="compteur"><button aria-label="Moins" ${act('compter', cle, x.id, i, -1)}>−</button>${champ('numeric', '', '0')}<button aria-label="Plus" ${act('compter', cle, x.id, i, 1)}>+</button></div>${valider}`}`;
+}
 /** Un tour est complet quand toutes ses cases le sont. */
 const casesDe = (s, niv, l) => { const f = C.FORMATS[s.format], n = niv.exos.length; return [...range(n).filter(e => !f.alterne || l % n === e).map(String), ...(f.recup ? ['r'] : [])]; };
 function jeuCircuit(id, s, c, cle) {
@@ -211,6 +241,7 @@ const puces = (type, v) => Object.entries(C.RESSENTIS[type]).filter(([k]) => v?.
 const coach = c => c?.coach ? `<span class="coach">${C.coachValide(E, c) ? ic('ok') : ''}Coach ${esc(c.coach)}</span>` : '';
 /** Résumé d'une séance : ce que le prof lit, et l'écran de fin de l'élève. */
 function recap(id, s, c) {
+  if (s.type === 'sport') return `<div class="recap"><div class="fin" style="--c:var(--p);--sc:var(--sp)"><small>${famille(s)}</small>${coach(c)}<b class="gros">${esc(titre(s))}</b></div>${s.epreuves.map(x => `<div class="resultat"><b>${esc(x.nom)}</b><b class="gros num">${C.resultat(x, c) || '–'}</b><div class="rang serre">${C.essaisDe(x, c).map((v, i) => `<button class="puce num ${C.MESURES[x.mesure].mots && v != null ? v ? 'oui' : 'nonn' : ''}" aria-label="${esc(x.nom)}, essai ${i + 1}" ${act('jeu', `${id}/${s.id}`, { pos: [x.id, i], saisie: true, v: null })}>${C.ecrireMesure(x.mesure, v) || '+'}</button>`).join('')}</div></div>`).join('')}${c.ressenti != null ? `<div class="rang serre"><span class="puce" style="background:${ton(c.ressenti, 4)};color:#15222E">${C.RESSENTI_SPORT[c.ressenti]}</span></div>` : ''}</div>`;
   if (s.type === 'classique') {
     const d = reglage(s, c);
     return `<div class="recap" style="${coulTheme(d.theme)}"><div class="fin"><small>${C.THEMES[d.theme].nom} · ${d.series} × ${d.reps} à ${d.charge} %</small>${coach(c)}<b class="gros">${esc(titre(s))}</b>${barre(...disques(s, c), '--c:#fff;--s:transparent;--t:#fff')}</div>${range(3).map(i => {
@@ -226,13 +257,13 @@ function recap(id, s, c) {
 function seancesEleve(id, vers) {
   const l = C.seancesDe(E, C.classeDe(E, id).id), k = s => E.carnets[`${id}/${s.id}`], reste = l.filter(s => !fini(s, k(s))), une = reste[0], pts = C.pointsEleve(E, id);
   if (!l.length) return vide('Aucune séance');
-  const ligne = (s, ok) => `<a class="lig" href="${vers}${s.id}" style="${coulSeance(s, k(s))}"><i>${ok ? ic('ok') : ''}</i><b>${esc(titre(s))}</b><span class="num">${k(s) && s.type === 'circuit' ? C.pointsCircuit(s, k(s)).total + ' pts' : famille(s)}</span></a>`;
+  const ligne = (s, ok) => `<a class="lig" href="${vers}${s.id}" style="${coulSeance(s, k(s))}"><i>${ok ? ic('ok') : ''}</i><b>${esc(titre(s))}</b><span class="num">${court(s, k(s)) || famille(s)}</span></a>`;
   const x = une ? exosDe(une).slice(0, 3) : [];
-  return `${une ? `<a class="une" href="${vers}${une.id}" style="${coulSeance(une, k(une))}"><small>${famille(une)}</small><b class="gros">${esc(titre(une))}</b>${x.length ? `<div class="mos">${x.map(y => image(y)).join('')}</div>` : barre(...disques(une, k(une)), '--c:#fff;--s:transparent;--t:#fff')}<span class="b">${k(une) ? 'Continuer' : 'Commencer'}</span></a>` : ''}
+  return `${une ? `<a class="une" href="${vers}${une.id}" style="${coulSeance(une, k(une))}"><small>${famille(une)}</small><b class="gros">${esc(titre(une))}</b>${une.type === 'sport' ? picto(une) : x.length ? `<div class="mos">${x.map(y => image(y)).join('')}</div>` : barre(...disques(une, k(une)), '--c:#fff;--s:transparent;--t:#fff')}<span class="b">${k(une) ? 'Continuer' : 'Commencer'}</span></a>` : ''}
   ${l.some(s => s.type === 'circuit') ? `<div class="palier"><b class="gros num">${String(pts).replace('.', ',')}<small> pts</small></b><div>${range(4).map(i => `<i class="${C.palier(pts) > i ? 'on' : ''}">${C.PALIERS[i]}</i>`).join('')}</div></div>` : ''}
   <div class="liste">${reste.slice(1).map(s => ligne(s)).join('')}${l.filter(s => fini(s, k(s))).map(s => ligne(s, true)).join('')}</div>`;
 }
-const fini = (s, c) => !!c && (s.type === 'classique' ? fait(s, c) : Object.keys(C.RESSENTIS.circuit).every(k => c.bilan?.[k] != null));
+const fini = (s, c) => !!c && (s.type === 'sport' ? fait(s, c) && c.ressenti != null : s.type === 'classique' ? fait(s, c) : Object.keys(C.RESSENTIS.circuit).every(k => c.bilan?.[k] != null));
 
 function permis(id, vers) {
   const mien = E.permis[id] || {}, l = Object.keys(mien).map(exoDe).filter(Boolean);
@@ -262,16 +293,16 @@ function cours(prof) {
 /* ---------- vue élève ---------- */
 function telephone(page, dedans, t, retour) {
   const d = designDe(C.classeDe(E, U.moi));
-  return `<div class="tel motif-${d.motif} ${retour ? 'joue' : ''}"><header class="casque">${retour ? `<a class="retour" href="${retour}" aria-label="Retour">${ic('retour')}</a>` : ''}<h1>${esc(t)}</h1>${retour ? '' : `<select aria-label="Élève" data-u="moi">${E.classes.map(k => `<optgroup label="${esc(k.nom)}">${opts(k.eleves.map(x => [x.id, x.prenom]), U.moi)}</optgroup>`).join('')}</select><a class="retour" href="#/classes" aria-label="Vue prof">${ic('classes')}</a>`}</header><div class="corps">${dedans}</div>
-  ${retour ? '' : `<nav class="onglets-bas">${[['', 'seances', 'Séances'], ['permis', 'permis', 'Permis'], ['exos', 'exos', 'Exercices'], ['cours', 'cours', 'Cours'], ['note', 'note', 'Niveau']].map(([k, i, n]) => `<a href="#/moi${k ? '/' + k : ''}" class="${page === k ? 'ici' : ''}">${ic(i)}${n}</a>`).join('')}</nav>`}</div>`;
+  return `<div class="tel motif-${d.motif} ${retour ? 'joue' : ''}"><header class="casque">${retour ? `<a class="retour" href="${retour}" aria-label="Retour">${ic('retour')}</a>` : ''}<h1>${esc(t)}</h1>${retour ? '' : `<b>${esc(eleveDe(U.moi)?.prenom)}</b><button class="retour" aria-label="Sortir" ${act('sortir')}>${ic('sortir')}</button>`}</header><div class="corps">${dedans}</div>
+  ${retour || !aMuscu(C.classeDe(E, U.moi)) ? '' : `<nav class="onglets-bas">${[['', 'seances', 'Séances'], ['permis', 'exos', 'Muscu'], ['note', 'note', 'Niveau']].map(([k, i, n]) => `<a href="#/moi${k ? '/' + k : ''}" class="${(['exos', 'cours'].includes(page) ? 'permis' : page) === k ? 'ici' : ''}">${ic(i)}${n}</a>`).join('')}</nav>`}</div>`;
 }
 function moi(page = '', sid) {
-  const x = eleveDe(U.moi); if (!x) return telephone('', vide('Aucun élève'), 'Carnet');
+  const x = eleveDe(U.moi), haut = seg('aller', [['#/moi/permis', 'Permis'], ['#/moi/exos', 'Exercices'], ['#/moi/cours', 'Cours']], `#/moi/${page}`, 'large');
   if (page === 'carnet' && seanceDe(sid)) return telephone('', joueur(x.id, seanceDe(sid)), titre(seanceDe(sid)), '#/moi');
   if (page === 'permis' && exoDe(sid)) return telephone(page, unPermis(x.id, sid), 'Permis', '#/moi/permis');
-  if (page === 'permis') return telephone(page, permis(x.id, '#/moi/permis/'), 'Permis');
-  if (page === 'exos') return telephone(page, seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre, 'large') + bibliotheque(), 'Exercices');
-  if (page === 'cours') return telephone(page, cours(false), 'Cours');
+  if (page === 'permis') return telephone(page, haut + permis(x.id, '#/moi/permis/'), 'Muscu');
+  if (page === 'exos') return telephone(page, haut + seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre, 'large') + bibliotheque(), 'Muscu');
+  if (page === 'cours') return telephone(page, haut + cours(false), 'Muscu');
   if (page === 'note') return telephone(page, evaluation(x.id, false), 'Niveau');
   if (page === 'binome') return telephone(page, binome(x.id), 'Binôme', '#/moi');
   const b = eleveDe(C.binomeDe(E, x.id));
@@ -287,10 +318,24 @@ function binome(id) {
 /** Le carnet du binôme, seulement tant que le lien existe. */
 function ami(page = '', sid) {
   const x = eleveDe(C.binomeDe(E, U.moi));
-  if (!x) return telephone('binome', eleveDe(U.moi) ? binome(U.moi) : vide('Aucun élève'), 'Binôme', '#/moi');
+  if (!x) return telephone('binome', binome(U.moi), 'Binôme', '#/moi');
   if (page === 'carnet' && seanceDe(sid)) return telephone('', joueur(x.id, seanceDe(sid)), `${x.prenom} · ${titre(seanceDe(sid))}`, '#/ami');
   if (page === 'permis' && exoDe(sid)) return telephone('', unPermis(x.id, sid), `${x.prenom} · Permis`, '#/ami/permis');
-  return telephone('', seg('aller', [['#/ami', 'Séances'], ['#/ami/permis', 'Permis']], page === 'permis' ? '#/ami/permis' : '#/ami', 'large') + (page === 'permis' ? permis(x.id, '#/ami/permis/') : seancesEleve(x.id, '#/ami/carnet/')), `Carnet de ${x.prenom}`, '#/moi');
+  return telephone('', (aMuscu(C.classeDe(E, x.id)) ? seg('aller', [['#/ami', 'Séances'], ['#/ami/permis', 'Permis']], page === 'permis' ? '#/ami/permis' : '#/ami', 'large') : '') + (page === 'permis' ? permis(x.id, '#/ami/permis/') : seancesEleve(x.id, '#/ami/carnet/')), `Carnet de ${x.prenom}`, '#/moi');
+}
+
+/* ---------- entrée ---------- */
+const connecte = () => !!U.cle && !!eleveDe(U.moi) && E.acces[U.moi]?.cle === U.cle;
+/** Code classe, puis prénom, puis code secret. Le téléphone s'en souvient ensuite. */
+function entrer(code) {
+  if (code && !porte.classe) { const c = C.classeDuCode(E, code); if (c) porte.classe = c.id; }
+  const c = E.classes.find(x => x.id === porte.classe), x = c?.eleves.find(y => y.id === porte.eleve), a = E.acces[x?.id];
+  const d = designDe(c), cadre = (t, dedans) => `<div class="tel motif-${d.motif} entree"><header class="casque">${c ? `<button class="retour" aria-label="Retour" ${act('reculer')}>${ic('retour')}</button>` : ''}<h1>${esc(t)}</h1></header><div class="corps">${dedans}</div></div>`;
+  if (!c) return cadre('Carnet', `<label class="code"><span>Code classe</span><input data-classe class="gros" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="·····"></label><a class="b sans" href="#/classes">Je suis prof</a>`);
+  if (!x) return cadre(c.nom, `<h2 class="centre qui">Qui es-tu ?</h2><div class="prenoms">${c.eleves.map(y => `<button ${act('cest', y.id)}>${esc(y.prenom)}</button>`).join('')}</div>`);
+  if (a?.essais >= 5) return cadre(x.prenom, vide('Trop d\'essais. Vois ton prof.'));
+  const n = (porte.pin || '').length;
+  return cadre(x.prenom, `<h2 class="centre qui">${a ? 'Ton code secret' : porte.un ? 'Encore une fois' : 'Choisis un code secret'}</h2><div class="points" role="img" aria-label="${n} chiffres sur 4">${range(4).map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div><div class="pave num">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => k === '' ? '<span></span>' : `<button aria-label="${k === '⌫' ? 'Effacer' : k}" ${act('chiffre', k)}>${k}</button>`).join('')}</div>`);
 }
 
 /* ---------- fenêtres ---------- */
@@ -326,7 +371,8 @@ const A = {
   },
   eleves(id) { fenetre(`<h2>Ajouter des élèves</h2>${champ('Un prénom par ligne', '<textarea name="eleves" required></textarea>')}`, f => { const c = E.classes.find(x => x.id === id); poser(['classes', id, 'eleves'], [...c.eleves, ...prenoms(f.get('eleves'))]); }); },
   retirer(cid, id) { const d = fenetre(`<h2>Retirer ${esc(eleveDe(id).prenom)} et son carnet ?</h2><button type="button" class="b danger">Retirer</button>`); $('.danger', d).addEventListener('click', () => { effacer(id); poser(['classes', cid, 'eleves'], E.classes.find(c => c.id === cid).eleves.filter(x => x.id !== id), false); d.close(); location.hash = `#/classe/${cid}`; }); },
-  nouvelle(t) { const s = C.uneSeance(t); poser(['seances', s.id], s, false); location.hash = `#/seance/${s.id}`; },
+  nouvelle(classe) { const d = fenetre(`<div class="tuiles galerie sports">${[['classique', '', 'Muscu machines', 'seances'], ['circuit', '', 'Muscu circuit', 'circuit'], ...Object.entries(C.SPORTS).map(([k, x]) => ['sport', k, x.nom, k])].map(([t, k, n, i]) => `<button type="button" class="tuile" data-t="${t}" data-s="${k}">${ic(i)}<b>${n}</b></button>`).join('')}</div>`); d.classList.add('large', 'bas'); $('.galerie', d).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { A.creer(b.dataset.t, b.dataset.s || undefined, classe); d.close(); } }); },
+  creer(t, sport, classe) { const s = { ...C.uneSeance(t, sport), classes: classe ? [classe] : [] }; poser(['seances', s.id], s, false); location.hash = `#/seance/${s.id}`; },
   theme(t) { const s = seanceDe(location.hash.split('/')[2]); poser(['seances', s.id], { ...s, theme: t, ...C.THEMES[t].defaut }); },
   affecter(id, c) { const s = seanceDe(id); poser(['seances', id, 'classes'], s.classes.includes(c) ? s.classes.filter(x => x !== c) : [...s.classes, c]); },
   publier(id) { const s = seanceDe(id), v = C.validerSeance(E, s); if (s.etat === 'publiee') return poser(['seances', id, 'etat'], 'brouillon'); if (v.erreurs.length) return dire(v.erreurs[0]); if (!s.classes.length) return dire('Choisis une classe'); poser(['seances', id, 'etat'], 'publiee'); dire('Publiée'); },
@@ -361,6 +407,46 @@ const A = {
   zero() { chrono = { fin: 0, reste: 0, cle: '' }; dessiner(); },
 };
 Object.assign(A, {
+  sport: k => { U.sport = U.sport === k ? '' : k; dessiner(); },
+  epreuve(id) { poser(['seances', id, 'epreuves'], [...seanceDe(id).epreuves, C.uneEpreuve('', seanceDe(id).epreuves.at(-1).mesure)]); $('.niveau:last-of-type .titre')?.focus(); },
+  /** Changer la mesure vide ce qui était saisi : 12 secondes ne sont pas 12 mètres. */
+  changerMesure(id, l, m) {
+    if (seanceDe(id).epreuves.find(x => x.id === l).mesure === m) return;
+    if (!A.dejaRempli(id, l)) poser(['seances', id, 'epreuves', l, 'mesure'], m);
+  },
+  retirerEpreuve(id, l) { if (!A.dejaRempli(id, l)) poser(['seances', id, 'epreuves', l], null); },
+  dejaRempli(id, l) {
+    const n = Object.keys(E.carnets).filter(k => k.endsWith('/' + id) && Object.keys(E.carnets[k].mesures || {}).some(x => x.startsWith(l + '-'))).length;
+    if (n) dire(`${n} élève${n > 1 ? 's ont' : ' a'} déjà rempli`); return n > 0;
+  },
+  partir(cle, l, i) { montre = { cle: `${cle}/${l}-${i}`, debut: performance.now() }; Object.assign(jeu(cle), { pos: [l, i], v: null }); dessiner(); },
+  stop(cle) { jeu(cle).v = C.secondes((performance.now() - montre.debut) / 1000); montre = {}; dessiner(); },
+  compter(cle, l, i, d) { Object.assign(jeu(cle), { pos: [l, i], v: String(Math.max(0, (parseInt($('[data-mes]').value, 10) || 0) + d)) }); dessiner(); },
+  mesurer(cle, l, i, v) {
+    const x = seanceDe(cle.split('/')[1]).epreuves.find(y => y.id === l);
+    if (v == null) { const t = $('[data-mes]').value; v = C.lireMesure(x.mesure, t === '' && x.mesure === 'nombre' ? '0' : t); if (v == null) { dire(x.mesure === 'temps' ? 'Écris 12,3 ou 1:05,2' : 'Écris un nombre'); return $('[data-mes]').focus(); } }
+    Object.assign(jeu(cle), { pos: null, v: null }); poser(['carnets', cle, 'mesures', `${l}-${i}`], v);
+  },
+  codeClasse(id) {
+    const c = E.classes.find(x => x.id === id), n = c.eleves.filter(x => E.acces[x.id]).length;
+    const d = fenetre(`<div class="code projete"><span>${esc(c.nom)}</span><b class="gros num">${c.code}</b><span class="num">${n}/${c.eleves.length} inscrits</span></div><button type="button" class="b" data-neuf>Changer le code</button>`); d.classList.add('large', 'bas');
+    $('[data-neuf]', d).addEventListener('click', () => { ecrire(['classes', id, 'code'], C.nouveauCodeClasse(E)); $('.projete b', d).textContent = E.classes.find(x => x.id === id).code; });
+  },
+  oublier(id) { ecrire(['acces', id], null); dessiner(); dire('Il en choisira un nouveau'); },
+  classeCode(code) { const c = C.classeDuCode(E, code); if (!c) { $('[data-classe]').value = ''; return dire('Code inconnu'); } porte = { classe: c.id }; dessiner(); },
+  cest(id) { porte = { classe: porte.classe, eleve: id }; dessiner(); },
+  reculer() { porte = porte.eleve ? { classe: porte.classe } : {}; if (!porte.classe && location.hash !== '#/entrer') location.hash = '#/entrer'; else dessiner(); },
+  sortir() { U.moi = ''; U.cle = ''; U.j = {}; porte = {}; location.hash = '#/entrer'; dessiner(); },
+  chiffre(k) {
+    porte.pin = k === '⌫' ? (porte.pin || '').slice(0, -1) : ((porte.pin || '') + k).slice(0, 4);
+    if (porte.pin.length < 4) return dessiner();
+    const id = porte.eleve, pin = porte.pin, a = E.acces[id]; porte.pin = '';
+    const ouvrir = cle => { U.moi = id; U.cle = cle; U.j = {}; porte = {}; if (location.hash === '#/moi') dessiner(); else location.hash = '#/moi'; };
+    if (a) { if (a.pin === pin) { ecrire(['acces', id, 'essais'], 0); return ouvrir(a.cle); } ecrire(['acces', id, 'essais'], (a.essais || 0) + 1); dire('Code faux'); return dessiner(); }
+    if (!porte.un) { porte.un = pin; return dessiner(); }
+    if (porte.un !== pin) { porte.un = ''; dire('Pas le même, recommence'); return dessiner(); }
+    const cle = crypto.getRandomValues(new Uint32Array(3)).join('-'); ecrire(['acces', id], { pin, cle, essais: 0 }); ouvrir(cle);
+  },
   lier(code) {
     const b = C.eleveDuCode(E, code); if (!b || b === U.moi) { $('[data-code]').value = ''; return dire(b ? "C'est ton code" : 'Code inconnu'); }
     ecrire(['binomes', U.moi], b); dessiner(); if (C.binomeDe(E, U.moi)) dire('Binôme lié');
@@ -415,20 +501,21 @@ Object.assign(A, {
   },
 });
 const prenoms = t => String(t || '').split(/\n|;/).map(x => x.trim()).filter(Boolean).map(prenom => ({ id: C.id('x'), prenom: prenom.slice(0, 40) }));
-function effacer(id) { Object.keys(E.carnets).filter(k => k.startsWith(id + '/')).forEach(k => poser(['carnets', k], null, false)); poser(['permis', id], null, false); poser(['evals', id], null, false); poser(['codes', id], null, false); Object.entries(E.binomes || {}).forEach(([a, b]) => { if (a === id || b === id) poser(['binomes', a], null, false); }); }
+function effacer(id) { Object.keys(E.carnets).filter(k => k.startsWith(id + '/')).forEach(k => poser(['carnets', k], null, false)); poser(['permis', id], null, false); poser(['evals', id], null, false); poser(['codes', id], null, false); poser(['acces', id], null, false); Object.entries(E.binomes || {}).forEach(([a, b]) => { if (a === id || b === id) poser(['binomes', a], null, false); }); }
 
 /* ---------- moteur ---------- */
 let avant = '';
 function dessiner() {
   if ($('dialog[open]')) return;
   const [, page = 'classes', ...r] = location.hash.replace(/^#/, '').split('/').map(decodeURIComponent);
-  U.role = page === 'moi' ? 'eleve' : page === 'ami' ? 'ami' : 'prof';
+  U.role = page === 'moi' || page === 'entrer' ? 'eleve' : page === 'ami' ? 'ami' : 'prof';
   if (!E.etablissements.some(x => x.id === U.etab)) U.etab = E.etablissements[0]?.id || '';
-  if (!eleveDe(U.moi)) U.moi = E.classes.find(c => c.eleves.length)?.eleves[0].id || '';
+  if (page !== 'moi' && page !== 'ami' && page !== 'entrer') porte = {};
+  const dehors = page === 'entrer' || (U.role !== 'prof' && !connecte());
   const f = document.activeElement, cle = f?.dataset.k ? `[data-k="${CSS.escape(f.dataset.k)}"]` : f && f !== document.body ? ['data-a', 'data-v', 'data-p', 'data-u', 'data-c'].map(a => f.getAttribute(a) != null ? `[${a}="${CSS.escape(f.getAttribute(a))}"]` : '').join('') : '';
   const defs = [...document.querySelectorAll('.defile')].map(x => x.scrollLeft), y = scrollY;
-  $('#app').innerHTML = page === 'moi' ? moi(...r) : page === 'ami' ? ami(...r) : (P[page] || P.classes)(...r);
-  const d = U.role !== 'prof' ? designDe(C.classeDe(E, U.moi)) : null;
+  $('#app').innerHTML = dehors ? entrer(page === 'entrer' ? r[0] : '') : page === 'moi' ? moi(...r) : page === 'ami' ? ami(...r) : (P[page] || P.classes)(...r);
+  const d = U.role !== 'prof' ? designDe(dehors ? E.classes.find(c => c.id === porte.classe) : C.classeDe(E, U.moi)) : null;
   document.body.className = d ? 'eleve' + sombre(d) : ''; document.body.style.cssText = d ? styleDesign(d) : '';
   if (avant === location.hash) { document.querySelectorAll('.defile').forEach((x, i) => { x.scrollLeft = defs[i] || 0; }); scrollTo(0, y); if (cle) $(cle)?.focus({ preventScroll: true }); } else scrollTo(0, 0);
   avant = location.hash; retenirU();
@@ -442,8 +529,13 @@ document.addEventListener('change', e => {
   if (t.dataset.t === 'nombre') { if (t.value === '' || !t.checkValidity()) { dire(t.validationMessage || 'Valeur attendue'); return dessiner(); } return poser(JSON.parse(p), +t.value); }
   poser(JSON.parse(p), t.value || (JSON.parse(p)[0] === 'carnets' ? null : ''));
 });
-document.addEventListener('input', e => { if (e.target.dataset.code != null && e.target.value.trim().length === 4) return A.lier(e.target.value); if (e.target.dataset.u === 'q') { U.q = e.target.value; const n = e.target.selectionStart; dessiner(); const i = $('[data-u=q]'); i.focus(); i.setSelectionRange(n, n); } });
+document.addEventListener('input', e => { if (e.target.dataset.classe != null && e.target.value.trim().length === 5) return A.classeCode(e.target.value); if (e.target.dataset.code != null && e.target.value.trim().length === 4) return A.lier(e.target.value); if (e.target.dataset.u === 'q') { U.q = e.target.value; const n = e.target.selectionStart; dessiner(); const i = $('[data-u=q]'); i.focus(); i.setSelectionRange(n, n); } });
 document.addEventListener('focusout', e => { const t = e.target; if (t.isContentEditable && t.dataset.p) { const c = JSON.parse(t.dataset.p), v = t.textContent.trim(); let o = E; c.forEach(k => { o = o[k]; }); if (v !== o) poser(c, v, false); } });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.dataset?.mes != null) return $('[data-valider]')?.click();
+  if ($('.pave') && !e.ctrlKey && !e.metaKey && !e.altKey && (/^\d$/.test(e.key) || e.key === 'Backspace')) { e.preventDefault(); A.chiffre(e.key === 'Backspace' ? '⌫' : e.key); }
+});
+setInterval(() => { const h = montre.cle && $('[data-montre]'); if (h) h.textContent = C.secondes((performance.now() - montre.debut) / 1000); }, 100);
 addEventListener('hashchange', dessiner);
 setInterval(() => { const h = document.querySelector('[data-chrono]'); if (!chrono.fin) return; const r = resteChrono(); if (h?.dataset.chrono === chrono.cle) { h.textContent = mmss(r); h.closest('[data-anneau]')?.style.setProperty('--r2', `${(chrono.fin - Date.now()) / 10 / chrono.total}%`); } if (!r) { chrono = { fin: 0, reste: 0, cle: '' }; navigator.vibrate?.([200, 100, 200]); dire('Terminé'); dessiner(); } }, 250);
 
@@ -458,6 +550,6 @@ setInterval(() => { const h = document.querySelector('[data-chrono]'); if (!chro
       await charger(); const a = document.activeElement;
       if (!a?.isContentEditable && !a?.matches('input:not([type=color]),textarea')) dessiner();
     };
-  } else E = memoire.lire(CLE) || C.depart(CATALOGUE);
+  } else E = C.completer(memoire.lire(CLE) || C.depart(CATALOGUE));
   dessiner();
 })();

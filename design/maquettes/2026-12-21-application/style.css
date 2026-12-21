@@ -219,3 +219,22 @@ dialog::backdrop{background:rgba(16,24,32,.6)}.score{display:flex;align-items:ba
 .code input{width:100%;border:0;border-bottom:4px solid var(--p);background:none;text-align:center;text-transform:uppercase;padding:0}
 .lien{display:grid;justify-items:center;gap:14px;padding:44px 16px;margin-bottom:16px;border-radius:calc(var(--r)*1.4);background:var(--p);color:var(--sp)}.lien b{font-size:40px}.lien i{width:56px;height:56px;border-radius:50%;background:var(--a);color:#15222E;display:grid;place-items:center}
 .coach{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
+/* autres sports */
+.picto{display:grid;place-items:center;min-height:76px}.picto svg{width:72px;height:72px;stroke-width:1.5}.une .picto svg{width:120px;height:120px}.arelire .picto{color:var(--p);justify-self:start}
+.sports .tuile{justify-items:center;text-align:center;padding:22px 8px 18px;color:var(--p)}.sports .tuile svg{width:52px;height:52px;stroke-width:1.7}.sports .tuile b{color:var(--t)}
+.epreuves{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:18px}.epreuves .rang{flex-wrap:nowrap}.epreuves .titre{flex:1 1 0;font-size:26px}.clair button:not([aria-pressed=true]){background:var(--f)}
+.epreuve{font-size:38px;text-align:center;margin:10px 0 2px}
+.depart{width:min(300px,76vw);aspect-ratio:1;margin:12px auto;border-radius:50%;background:var(--ok);color:var(--sc);display:grid;place-content:center;text-align:center;font-weight:750;font-size:20px;touch-action:manipulation}.depart b{font-size:44px}.depart.tourne{background:var(--non)}.depart.tourne b{font-size:68px}
+.deuxb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.saisir{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:26px 0}.saisir input{width:100%;max-width:250px;border:0;border-bottom:4px solid var(--c);background:none;text-align:center;font-size:72px;line-height:1.1;padding:0}.saisir b:empty{display:none}.saisir b{font-size:28px}
+.compteur{display:grid;grid-template-columns:84px 1fr 84px;align-items:center;gap:10px}.compteur>button{height:84px;border-radius:50%;background:var(--s);font-size:40px;font-weight:600;text-align:center;touch-action:manipulation}
+.ouinon{display:grid;gap:12px;margin-top:8px}.ouinon button{min-height:min(24vh,190px);border-radius:calc(var(--r)*1.4);display:flex;align-items:center;justify-content:center;gap:14px;font-size:30px;font-weight:780;color:var(--sc)}.ouinon .oui{background:var(--ok)}.ouinon .nonn{background:var(--non)}.ouinon svg{width:36px;height:36px}
+.resultat{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:baseline;font-size:19px;border-bottom:2px solid var(--trait);padding-bottom:18px}.resultat .gros{font-size:36px}.resultat .rang{grid-column:1/-1}.resultat .puce{height:40px;border-radius:20px;min-width:52px;justify-content:center}.puce.oui{background:var(--ok);color:var(--sc)}.puce.nonn{background:color-mix(in srgb,var(--non) 20%,var(--f))}
+/* entrée */
+.codeclasse{letter-spacing:.08em}.projete b{font-size:min(17vw,170px)!important}.projete span{font-size:22px}dialog.bas{height:auto}.casque>b{font-size:17px}
+.entree .casque{min-height:110px}.entree .b.sans{margin-top:20px;width:100%}.entree .casque .retour{margin-left:-10px}.qui{font-size:28px;margin:18px 0 22px}
+.prenoms{display:grid;grid-template-columns:1fr 1fr;gap:10px}.prenoms button{min-height:62px;border-radius:var(--r);background:var(--s);font-size:19px;font-weight:700;text-align:center;overflow-wrap:anywhere}.prenoms button:hover{background:var(--creux)}
+.points{display:flex;justify-content:center;gap:18px;margin-bottom:30px}.points i{width:22px;height:22px;border-radius:50%;border:3px solid var(--p)}.points .on{background:var(--p)}
+.pave{display:grid;grid-template-columns:repeat(3,84px);gap:14px;justify-content:center}.pave button{height:84px;border-radius:50%;background:var(--s);font-size:30px;font-weight:700;text-align:center;touch-action:manipulation}.pave button:active{background:var(--p);color:var(--sp)}
+.code input:focus-visible,.saisir input:focus-visible{outline:0;border-color:var(--t)}
+.code:first-child input{border-color:currentColor}.code:first-child input::placeholder{color:inherit;opacity:.6}.code:first-child input:focus-visible{border-color:var(--a)}

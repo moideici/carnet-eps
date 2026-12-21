@@ -34,13 +34,13 @@ function ecrire(e) {
 }
 export function lire() {
   if (!fs.existsSync(FICHIER)) sousVerrou(() => { if (!fs.existsSync(FICHIER)) ecrire(C.depart(globalThis.CATALOGUE)); });
-  return JSON.parse(fs.readFileSync(FICHIER, 'utf8'));
+  return C.completer(JSON.parse(fs.readFileSync(FICHIER, 'utf8')));
 }
 /** Relit, modifie, écrit. Si `fn` lève une erreur, rien n'est écrit. */
 export function modifier(fn) {
   lire();
   return sousVerrou(() => {
-    const e = JSON.parse(fs.readFileSync(FICHIER, 'utf8')), r = fn(e);
+    const e = C.completer(JSON.parse(fs.readFileSync(FICHIER, 'utf8'))), r = fn(e);
     e.version = (e.version || 0) + 1;
     ecrire(e);
     return { version: e.version, resultat: r };

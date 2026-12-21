@@ -98,9 +98,45 @@ function pointsCircuit(s, c) {
 }
 const palier = pts => PALIERS.filter(p => pts >= p).length;
 
+/* ---------- autres sports ---------- */
+/** Une séance de sport = des épreuves ; une épreuve = une mesure, prise une ou plusieurs fois. */
+const MESURES = { temps: { nom: 'Temps' }, distance: { nom: 'Mètres' }, nombre: { nom: 'Nombre' }, reussi: { nom: 'Réussi', mots: ['Réussi', 'Raté'] }, match: { nom: 'Match', mots: ['Gagné', 'Perdu'] } };
+const SPORTS = {
+  course: { nom: 'Course', epreuves: [['50 m', 'temps', 3]] }, demifond: { nom: 'Demi-fond', epreuves: [['500 m', 'temps', 4]] },
+  saut: { nom: 'Saut', epreuves: [['Saut en longueur', 'distance', 3]] }, lancer: { nom: 'Lancer', epreuves: [['Lancer', 'distance', 3]] },
+  natation: { nom: 'Natation', epreuves: [['25 m', 'temps', 2], ['Longueurs sans pause', 'nombre', 1]] }, raquette: { nom: 'Raquettes', epreuves: [['Match', 'match', 4]] },
+  collectif: { nom: 'Sports co', epreuves: [['Match', 'match', 2], ['Buts ou paniers', 'nombre', 1], ['Passes décisives', 'nombre', 1]] },
+  escalade: { nom: 'Escalade', epreuves: [['Voie facile', 'reussi', 2], ['Voie moyenne', 'reussi', 2], ['Voie difficile', 'reussi', 2]] },
+  gym: { nom: 'Gym et danse', epreuves: [['Équilibre', 'reussi', 3], ['Rotation', 'reussi', 3], ['Enchaînement', 'reussi', 2]] }, autre: { nom: 'Autre sport', epreuves: [['Épreuve', 'nombre', 1]] },
+};
+const RESSENTI_SPORT = ['Très dur', 'Dur', 'Ça va', 'Facile'];
+const essaisDe = (x, c) => [...Array(x.essais).keys()].map(i => c?.mesures?.[`${x.id}-${i}`] ?? null);
+/** Texte → valeur : secondes, mètres ou nombre. null si illisible. */
+function lireMesure(mesure, texte) {
+  const t = String(texte ?? '').trim().replace(',', '.'); let v;
+  if (mesure === 'temps') { const m = t.match(/^(?:(\d{1,3}):([0-5]?\d(?:\.\d+)?)|(\d+(?:\.\d+)?))$/); v = m ? Math.round((m[3] != null ? +m[3] : m[1] * 60 + +m[2]) * 10) / 10 : NaN; }
+  else v = (mesure === 'nombre' ? /^\d+$/ : /^\d+(\.\d+)?$/).test(t) ? Math.round(+t * 100) / 100 : NaN;
+  return v >= 0 && v <= 36000 ? v : null;
+}
+const secondes = v => { const d = Math.round(v * 10), m = Math.floor(d / 600), s = ((d % 600) / 10).toFixed(1).replace('.', ','); return m ? `${m}:${s.padStart(4, '0')}` : s; };
+function ecrireMesure(mesure, v) {
+  if (v == null) return ''; if (MESURES[mesure].mots) return MESURES[mesure].mots[v ? 0 : 1];
+  if (mesure === 'nombre') return String(v); if (!v) return 'Nul';
+  return mesure === 'temps' ? secondes(v) + (v < 60 ? ' s' : '') : `${String(v).replace('.', ',')} m`;
+}
+/** Le résultat d'une épreuve : meilleur temps, meilleure distance, total, ou réussites sur essais faits. */
+function resultat(x, c) {
+  const l = essaisDe(x, c).filter(v => v != null), bons = l.filter(v => v > 0); if (!l.length) return '';
+  if (MESURES[x.mesure].mots) return `${bons.length}/${l.length}`;
+  if (x.mesure === 'nombre') return String(l.reduce((a, b) => a + b, 0));
+  return ecrireMesure(x.mesure, bons.length ? Math[x.mesure === 'temps' ? 'min' : 'max'](...bons) : 0);
+}
+const uneEpreuve = (nom = '', mesure = 'temps', essais = 1) => ({ id: id('l'), nom, mesure, essais });
+
 /** Part du carnet déjà remplie, de 0 à 1. */
 function avancement(s, c) {
   if (!c) return 0;
+  if (s.type === 'sport') { const l = s.epreuves.flatMap(x => essaisDe(x, c)); return l.length ? l.filter(v => v != null).length / l.length : 0; }
   if (s.type === 'classique') {
     const n = c.series || s.series, tot = n * 3;
     let ok = 0;
@@ -157,6 +193,16 @@ function validerSeance(e, s) {
   if (!String(s.titre || '').trim()) er.push('titre : obligatoire');
   if (String(s.titre || '').length > 80) er.push('titre : 80 signes au plus');
   for (const c of s.classes || []) if (!e.classes.some(x => x.id === c)) er.push(`classe inconnue : ${c}`);
+  if (s.type === 'sport') {
+    if (!Object.hasOwn(SPORTS, s.sport)) er.push(`sport : ${Object.keys(SPORTS).join(', ')}`);
+    if (!Array.isArray(s.epreuves) || !s.epreuves.length || s.epreuves.length > 8) er.push('épreuves : de 1 à 8');
+    else s.epreuves.forEach((x, i) => {
+      if (!String(x.nom || '').trim() || String(x.nom).length > 40) er.push(`épreuve ${i + 1} : un nom de 1 à 40 signes`);
+      if (!Object.hasOwn(MESURES, x.mesure)) er.push(`épreuve ${i + 1}, mesure : ${Object.keys(MESURES).join(', ')}`);
+      entier(x.essais, 1, 12, `épreuve ${i + 1}, essais`);
+    });
+    return { erreurs: er, avis: av };
+  }
   if (s.type === 'classique') {
     const t = THEMES[s.theme]; if (!t) er.push(`theme : ${Object.keys(THEMES).join(', ')}`);
     entier(s.series, 1, 8, 'series'); entier(s.reps, 1, 50, 'reps'); entier(s.charge, 10, 100, 'charge'); entier(s.repos, 0, 600, 'repos');
@@ -203,7 +249,9 @@ function validerDesign(d) {
 
 /* ---------- données de départ ---------- */
 const id = p => p + Math.random().toString(36).slice(2, 8);
-const uneSeance = type => type === 'classique'
+const uneSeance = (type, sport = 'course') => type === 'sport'
+  ? { id: id('s'), type, sport, titre: SPORTS[sport].nom, objectif: '', etat: 'brouillon', auteur: 'prof', classes: [], epreuves: SPORTS[sport].epreuves.map(x => uneEpreuve(...x)) }
+  : type === 'classique'
   ? { id: id('s'), type, titre: '', objectif: '', etat: 'brouillon', auteur: 'prof', classes: [], theme: 'volume', ...THEMES.volume.defaut, libre: true, ateliers: [{}, {}, {}] }
   : { id: id('s'), type, titre: '', objectif: '', etat: 'brouillon', auteur: 'prof', classes: [], format: 'amrap', duree: 10, parametre: '', libre: false,
       niveaux: [['Facile', .6], ['Intermédiaire', .8], ['Difficile', 1]].map(([nom, coef]) => ({ nom, coef, tours: 10, exos: [1, 2, 3].map(() => ({ nom: '', reps: '' })) })) };
@@ -281,14 +329,32 @@ function depart(catalogue) {
       e.carnets[`${el.id}/${sid}`] = { niveau: h(3), coach: c.eleves[(i + 1) % c.eleves.length].prenom, cases, bilan: { psy: 1 + h(3), res: h(4), mus: h(4), car: 1 + h(3) } };
     }
   });
+  return completer(e);
+}
+/** Données d'exemple des autres sports et codes de classe, ajoutés une seule fois, aussi à un état enregistré avant leur arrivée. */
+function completer(e) {
+  if (e.acces) return e;
+  e.acces = {};
+  if (!e.classes.some(c => c.id === 'c1')) return e;
+  if (e.etablissements.some(x => x.id === 'e2') && !e.classes.some(c => c.id === 'c4')) e.classes.push({ id: 'c4', etab: 'e2', nom: '6e A', design: e.designs[0].id, eleves: 'Anouk Basma Côme Dina Élio Flore Gabin Hugo'.split(' ').map((prenom, i) => ({ id: `c4-${i + 1}`, prenom })) });
+  for (const [i, code] of [['c1', 'LT4K7'], ['c2', '2D4RM'], ['c3', '3B8PX'], ['c4', '6A5HN']]) { const c = e.classes.find(x => x.id === i); if (c) c.code ??= code; }
+  const sp = (id, sport, titre, classes) => { const s = uneSeance('sport', sport); return { ...s, id, titre, etat: 'publiee', classes: classes.filter(c => e.classes.some(x => x.id === c)), epreuves: s.epreuves.map((x, i) => ({ ...x, id: `l${i + 1}` })) }; };
+  e.seances.push(sp('s12', 'course', 'Vitesse', ['c1', 'c4']), sp('s13', 'raquette', 'Badminton', ['c4', 'c2']), sp('s14', 'saut', 'Saut en longueur', ['c4']), sp('s15', 'collectif', 'Basket', ['c4']));
+  e.classes.find(c => c.id === 'c4')?.eleves.forEach((x, i) => {
+    if (i % 4 === 3) return;
+    e.carnets[`${x.id}/s12`] = { mesures: { 'l1-0': 9.8 + i * .3, 'l1-1': 9.5 + i * .3, ...(i % 3 ? { 'l1-2': 9.9 + i * .2 } : {}) }, ...(i % 3 ? { ressenti: i % 4 } : {}) };
+    for (const k in e.carnets[`${x.id}/s12`].mesures) e.carnets[`${x.id}/s12`].mesures[k] = arrondi(e.carnets[`${x.id}/s12`].mesures[k]);
+  });
   return e;
 }
 
 /* Binôme : `codes` donne le code de chaque élève, `binomes` l'élève dont chacun a saisi le code. Le lien existe quand les deux se sont choisis. */
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans I, O, 0, 1
-function nouveauCode(e) {
-  const pris = new Set(Object.values(e.codes || {}));
-  for (;;) { const c = [...crypto.getRandomValues(new Uint8Array(4))].map(n => ALPHABET[n % 32]).join(''); if (!pris.has(c)) return c; }
+const nouveauCode = e => tirer(4, Object.values(e.codes || {})), nouveauCodeClasse = e => tirer(5, e.classes.map(c => c.code));
+const classeDuCode = (e, code) => { const c = String(code || '').trim().toUpperCase(); return c && e.classes.find(x => x.code === c); };
+function tirer(n, liste) {
+  const pris = new Set(liste);
+  for (;;) { const c = [...crypto.getRandomValues(new Uint8Array(n))].map(n => ALPHABET[n % 32]).join(''); if (!pris.has(c)) return c; }
 }
 const eleveDuCode = (e, code) => { const c = String(code).trim().toUpperCase(); return c && Object.keys(e.codes || {}).find(i => e.codes[i] === c && classeDe(e, i)); };
 const binomeDe = (e, eleve) => { const b = e.binomes?.[eleve]; return b && b !== eleve && e.binomes[b] === eleve && classeDe(e, b) ? b : null; };
@@ -297,7 +363,7 @@ const coachValide = (e, c) => !!c?.coachId && classeDe(e, c.coachId)?.eleves.fin
 const seancesCoachees = (e, eleve, type) => Object.entries(e.carnets).filter(([k, c]) => c?.coachId === eleve && coachValide(e, c) && e.seances.find(s => s.id === k.split('/')[1])?.type === type).length;
 
 /** Écrit une valeur à un chemin ; undefined efface. Seules ces racines sont modifiables. */
-const RACINES = ['etablissements', 'classes', 'seances', 'exercices', 'permis', 'carnets', 'evals', 'cours', 'designs', 'ia', 'journal', 'codes', 'binomes'];
+const RACINES = ['etablissements', 'classes', 'seances', 'exercices', 'permis', 'carnets', 'evals', 'cours', 'designs', 'ia', 'journal', 'codes', 'binomes', 'acces'];
 function poser(e, chemin, valeur) {
   if (!Array.isArray(chemin) || !chemin.length || !RACINES.includes(chemin[0])) throw new Error('Chemin refusé');
   if (chemin.some(k => !['string', 'number'].includes(typeof k) || ['__proto__', 'constructor', 'prototype'].includes(String(k)))) throw new Error('Chemin refusé');
@@ -317,5 +383,6 @@ function poser(e, chemin, valeur) {
 
 globalThis.CARNET = { THEMES, CRITERES, CRITERES_PERMIS, ZONES, FAMILLES, RESSENTIS, MODIFS, NOREP, RECUPS, FORMATS, PALIERS, BERGER, EVALS, MOTIFS,
   chargeMax, chargeDeTravail, permisValide, pointsCircuit, palier, avancement, seancesDe, classeDe, pointsEleve, suggestion, note, contraste, surCouleur,
-  validerSeance, validerDesign, uneSeance, depart, poser, id, nouveauCode, eleveDuCode, binomeDe, coachValide, seancesCoachees };
+  validerSeance, validerDesign, uneSeance, depart, poser, id, nouveauCode, eleveDuCode, binomeDe, coachValide, seancesCoachees,
+  MESURES, SPORTS, RESSENTI_SPORT, essaisDe, lireMesure, secondes, ecrireMesure, resultat, uneEpreuve, nouveauCodeClasse, classeDuCode, completer };
 })();
