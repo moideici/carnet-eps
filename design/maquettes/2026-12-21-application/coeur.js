@@ -284,8 +284,20 @@ function depart(catalogue) {
   return e;
 }
 
+/* Binôme : `codes` donne le code de chaque élève, `binomes` l'élève dont chacun a saisi le code. Le lien existe quand les deux se sont choisis. */
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans I, O, 0, 1
+function nouveauCode(e) {
+  const pris = new Set(Object.values(e.codes || {}));
+  for (;;) { const c = [...crypto.getRandomValues(new Uint8Array(4))].map(n => ALPHABET[n % 32]).join(''); if (!pris.has(c)) return c; }
+}
+const eleveDuCode = (e, code) => { const c = String(code).trim().toUpperCase(); return c && Object.keys(e.codes || {}).find(i => e.codes[i] === c && classeDe(e, i)); };
+const binomeDe = (e, eleve) => { const b = e.binomes?.[eleve]; return b && b !== eleve && e.binomes[b] === eleve && classeDe(e, b) ? b : null; };
+/** Le coach est validé quand c'est le binôme lui-même qui a rempli le carnet. */
+const coachValide = (e, c) => !!c?.coachId && classeDe(e, c.coachId)?.eleves.find(x => x.id === c.coachId)?.prenom === c.coach;
+const seancesCoachees = (e, eleve, type) => Object.entries(e.carnets).filter(([k, c]) => c?.coachId === eleve && coachValide(e, c) && e.seances.find(s => s.id === k.split('/')[1])?.type === type).length;
+
 /** Écrit une valeur à un chemin ; undefined efface. Seules ces racines sont modifiables. */
-const RACINES = ['etablissements', 'classes', 'seances', 'exercices', 'permis', 'carnets', 'evals', 'cours', 'designs', 'ia', 'journal'];
+const RACINES = ['etablissements', 'classes', 'seances', 'exercices', 'permis', 'carnets', 'evals', 'cours', 'designs', 'ia', 'journal', 'codes', 'binomes'];
 function poser(e, chemin, valeur) {
   if (!Array.isArray(chemin) || !chemin.length || !RACINES.includes(chemin[0])) throw new Error('Chemin refusé');
   if (chemin.some(k => !['string', 'number'].includes(typeof k) || ['__proto__', 'constructor', 'prototype'].includes(String(k)))) throw new Error('Chemin refusé');
@@ -305,5 +317,5 @@ function poser(e, chemin, valeur) {
 
 globalThis.CARNET = { THEMES, CRITERES, CRITERES_PERMIS, ZONES, FAMILLES, RESSENTIS, MODIFS, NOREP, RECUPS, FORMATS, PALIERS, BERGER, EVALS, MOTIFS,
   chargeMax, chargeDeTravail, permisValide, pointsCircuit, palier, avancement, seancesDe, classeDe, pointsEleve, suggestion, note, contraste, surCouleur,
-  validerSeance, validerDesign, uneSeance, depart, poser, id };
+  validerSeance, validerDesign, uneSeance, depart, poser, id, nouveauCode, eleveDuCode, binomeDe, coachValide, seancesCoachees };
 })();

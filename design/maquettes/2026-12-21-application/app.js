@@ -12,11 +12,20 @@ let chrono = { fin: 0, reste: 0, cle: '' };
 const memoire = { lire: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, ecrire: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* navigation privée */ } } };
 let file = Promise.resolve();
 function poser(chemin, valeur, redessiner = true) {
+  if (U.role === 'ami') {
+    const b = C.binomeDe(E, U.moi);
+    if (!b) { dire('Binôme délié'); return dessiner(); }
+    ecrire(chemin, valeur);
+    const c = E.carnets[chemin[1]];
+    if (chemin[0] === 'carnets' && chemin[1].startsWith(b + '/') && c && !(c.coachId === U.moi && C.coachValide(E, c))) { ecrire(['carnets', chemin[1], 'coach'], eleveDe(U.moi).prenom); ecrire(['carnets', chemin[1], 'coachId'], U.moi); dire('Coach validé'); }
+  } else ecrire(chemin, valeur);
+  if (redessiner) dessiner();
+}
+function ecrire(chemin, valeur) {
   C.poser(E, chemin, valeur);
   if (EN_LIGNE) file = file.then(() => fetch('/api/poser', { method: 'POST', headers: { 'content-type': 'application/json', 'x-client': MOI }, body: JSON.stringify({ chemin, valeur: valeur ?? null }) }))
     .then(r => { if (!r.ok) throw 0; }).catch(() => dire('Non enregistré : serveur absent'));
   else memoire.ecrire(CLE, E);
-  if (redessiner) dessiner();
 }
 const retenirU = () => memoire.ecrire(CLE + '-ui', U);
 function dire(t) { const d = $('#dit'); d.textContent = t; d.classList.add('la'); clearTimeout(dire.t); dire.t = setTimeout(() => d.classList.remove('la'), 2200); }
@@ -196,21 +205,22 @@ function jeuCircuit(id, s, c, cle) {
   <div class="lignes">${range(n).filter(q => !f.alterne || l % n === q).map(q => { const v = c.cases?.[`${l}-${q}`], x = exo(q); return `<div class="ex ${v === 'ok' ? 'ok' : v ? 'ko' : ''}"><button aria-pressed="${v === 'ok'}" aria-label="${esc(nomExo(x))} réussi" ${act('case', cle, l, String(q), v === 'ok' ? null : 'ok')}><b class="gros num">${esc(x.reps)}</b>${exoDe(x.exo)?.img ? image(exoDe(x.exo), 'mini') : ''}<span>${esc(nomExo(x))}</span>${v === 'ok' ? ic('ok') : ''}</button><button class="rate" aria-label="${esc(nomExo(x))} raté" ${act('jeu', cle, { rate: j.rate === `${l}-${q}` ? null : `${l}-${q}` })}>✕</button>${j.rate === `${l}-${q}` ? `<div class="pourquoi">${Object.entries(C.NOREP).map(([k, t]) => `<button aria-pressed="${v === k}" ${act('case', cle, l, String(q), k)}>${t}</button>`).join('')}</div>` : ''}</div>`; }).join('')}
   ${f.recup ? `<div class="recup"><span>Récup</span>${C.RECUPS.map(t => `<button aria-pressed="${c.cases?.[`${l}-r`] === t}" ${act('case', cle, l, 'r', t)}>${t}</button>`).join('')}</div>` : f.chrono ? `<label class="recup"><span>Temps</span><input class="nu num" placeholder="0:00" maxlength="6" data-p="${esc(JSON.stringify(p('cases', `${l}-r`)))}" data-t="texte" value="${esc(c.cases?.[`${l}-r`])}"></label>` : ''}</div>
   <div class="tours">${range(niv.tours).map(q => `<button aria-label="${f.ligne} ${q + 1}" aria-pressed="${q === l}" class="${plein(q) ? casesDe(s, niv, q).some(k => C.NOREP[c.cases[`${q}-${k}`]]) ? 'mi' : 'ok' : ''}" ${act('jeu', cle, { l: q, rate: null })}>${q + 1}</button>`).join('')}</div>
-  <div class="rang bout"><select class="nu" aria-label="Coach" data-p="${esc(JSON.stringify(p('coach')))}" data-t="texte">${opts(C.classeDe(E, id).eleves.filter(x => x.id !== id).map(x => x.prenom), c.coach, 'Coach')}</select>${s.niveaux.length > 1 ? `<button class="b" ${act('jeu', cle, { vue: 'niveau' })}>${esc(niv.nom)}</button>` : s.libre || s.repsLibres ? `<button class="b" ${act('jeu', cle, { vue: 'compose' })}>Exercices</button>` : ''}<button class="b pousse" ${act('jeu', cle, { fin: true, reprise: false })}>Terminer</button></div>`;
+  <div class="rang bout">${U.role === 'prof' ? `<select class="nu" aria-label="Coach" data-p="${esc(JSON.stringify(p('coach')))}" data-t="texte">${opts([...new Set([...C.classeDe(E, id).eleves.filter(x => x.id !== id).map(x => x.prenom), ...(c.coach ? [c.coach] : [])])], c.coach, 'Coach')}</select>` : c.coach ? coach(c) : U.role === 'eleve' && !C.binomeDe(E, id) ? `<a class="b" href="#/moi/binome">${ic('plus')}Coach</a>` : ''}${s.niveaux.length > 1 ? `<button class="b" ${act('jeu', cle, { vue: 'niveau' })}>${esc(niv.nom)}</button>` : s.libre || s.repsLibres ? `<button class="b" ${act('jeu', cle, { vue: 'compose' })}>Exercices</button>` : ''}<button class="b pousse" ${act('jeu', cle, { fin: true, reprise: false })}>Terminer</button></div>`;
 }
 const puces = (type, v) => Object.entries(C.RESSENTIS[type]).filter(([k]) => v?.[k] != null).map(([k, [, m]]) => `<span class="puce" style="background:${ton(v[k], m.length)};color:#15222E">${m[v[k]]}</span>`).join('');
+const coach = c => c?.coach ? `<span class="coach">${C.coachValide(E, c) ? ic('ok') : ''}Coach ${esc(c.coach)}</span>` : '';
 /** Résumé d'une séance : ce que le prof lit, et l'écran de fin de l'élève. */
 function recap(id, s, c) {
   if (s.type === 'classique') {
     const d = reglage(s, c);
-    return `<div class="recap" style="${coulTheme(d.theme)}"><div class="fin"><small>${C.THEMES[d.theme].nom} · ${d.series} × ${d.reps} à ${d.charge} %</small><b class="gros">${esc(titre(s))}</b>${barre(...disques(s, c), '--c:#fff;--s:transparent;--t:#fff')}</div>${range(3).map(i => {
+    return `<div class="recap" style="${coulTheme(d.theme)}"><div class="fin"><small>${C.THEMES[d.theme].nom} · ${d.series} × ${d.reps} à ${d.charge} %</small>${coach(c)}<b class="gros">${esc(titre(s))}</b>${barre(...disques(s, c), '--c:#fff;--s:transparent;--t:#fff')}</div>${range(3).map(i => {
       const a = { ...(s.libre ? {} : s.ateliers[i]), ...(c.ateliers?.[i] || {}) }, x = exoDe(a.exo), rm = E.permis[id]?.[a.exo]?.rm; if (!x) return '';
       const rates = C.CRITERES.map((n, m) => [n, (a.series || []).filter(r => r?.[m] === 0).length]).filter(r => r[1]);
       return `<section>${image(x)}<div><b class="gros">${esc(x.nom)}</b>${rm ? `<span class="num doux">${C.chargeDeTravail(rm, d.charge)} kg</span>` : ''}<div class="series petit">${range(d.series).map(n => `<i class="${serieFaite(a, n) ? a.series[n].includes(0) ? 'mi' : 'ok' : ''}">${n + 1}</i>`).join('')}</div>${rates.length ? `<p class="non">${rates.map(([n, q]) => `${n}${q > 1 ? ' ×' + q : ''}`).join(', ')}</p>` : ''}<div class="rang serre">${puces('classique', a)}${a.modif != null && a.modif < 4 ? `<span class="puce">Changer ${C.MODIFS[a.modif].toLowerCase()}</span>` : ''}</div></div></section>`;
     }).join('')}</div>`;
   }
   const niv = s.niveaux[c.niveau ?? 0] || s.niveaux[0], r = C.pointsCircuit(s, c), n = niv.exos.length, exo = q => ({ ...niv.exos[q], ...(c.exos?.[q] || {}) });
-  return `<div class="recap"><div class="fin" style="--c:var(--p);--sc:var(--sp)"><small>${famille(s)} · ${esc(niv.nom)}${c.coach ? ' · Coach ' + esc(c.coach) : ''}</small><b class="gros enorme num">${String(r.total).replace('.', ',')}<small> pts</small></b><small class="num">${r.pts} + ${r.bonus} bonus × ${String(r.coef).replace('.', ',')}</small></div>
+  return `<div class="recap"><div class="fin" style="--c:var(--p);--sc:var(--sp)"><small>${famille(s)} · ${esc(niv.nom)}</small>${coach(c)}<b class="gros enorme num">${String(r.total).replace('.', ',')}<small> pts</small></b><small class="num">${r.pts} + ${r.bonus} bonus × ${String(r.coef).replace('.', ',')}</small></div>
   <div class="chaleur">${range(n).map(q => `<div><span>${esc(nomExo(exo(q)))}</span><em>${range(niv.tours).map(l => { const v = c.cases?.[`${l}-${q}`]; return `<i class="${v === 'ok' ? 'ok' : v ? 'ko' : ''}" title="${C.NOREP[v] || ''}">${v && v !== 'ok' ? C.NOREP[v][0] : ''}</i>`; }).join('')}</em></div>`).join('')}</div><div class="rang serre">${puces('circuit', c.bilan)}</div></div>`;
 }
 function seancesEleve(id, vers) {
@@ -234,7 +244,7 @@ function unPermis(id, xid) {
 }
 function evaluation(id, prof) {
   const m = U.eval || 'classique', n = C.note(E, id, m), v = E.evals[id]?.[m] || {};
-  return `<div class="noter"><div class="rang">${seg('eval', [['classique', 'Machines'], ['circuit', 'Circuit']], m)}<span class="pousse num"><b class="gros enorme">${n.total}</b> / ${n.max}</span></div>${C.EVALS[m].map((b, bi) => `<section><h2>${b.nom}<span class="num">${n.blocs[bi].pts}/${b.max}</span></h2>${b.lignes.map(([k, t, niveaux]) => { const sug = C.suggestion(E, id, m, k); return `<div class="note"><div><b>${t}</b><small>${esc(v[k] ? niveaux[v[k] - 1] : '')}</small></div><div class="q">${niveaux.map((d, i) => `<button ${prof ? act('poser', ['evals', id, m, k], v[k] === i + 1 ? null : i + 1) : 'disabled'} title="${esc(d)}" aria-label="${t}, niveau ${i + 1}${d ? ' : ' + esc(d) : ''}" aria-pressed="${v[k] === i + 1}" class="${v[k] > i ? 'on' : ''} ${prof && sug === i + 1 && !v[k] ? 'sug' : ''}">${i + 1}</button>`).join('')}</div></div>`; }).join('')}</section>`).join('')}</div>`;
+  return `<div class="noter"><div class="rang">${seg('eval', [['classique', 'Machines'], ['circuit', 'Circuit']], m)}<span class="pousse num"><b class="gros enorme">${n.total}</b> / ${n.max}</span></div>${C.EVALS[m].map((b, bi) => `<section><h2>${b.nom}<span class="num">${n.blocs[bi].pts}/${b.max}</span></h2>${b.id === 'coach' && C.seancesCoachees(E, id, m) ? `<span class="coach">${ic('ok')}${C.seancesCoachees(E, id, m)} séance${C.seancesCoachees(E, id, m) > 1 ? 's' : ''} coachée${C.seancesCoachees(E, id, m) > 1 ? 's' : ''}</span>` : ''}${b.lignes.map(([k, t, niveaux]) => { const sug = C.suggestion(E, id, m, k); return `<div class="note"><div><b>${t}</b><small>${esc(v[k] ? niveaux[v[k] - 1] : '')}</small></div><div class="q">${niveaux.map((d, i) => `<button ${prof ? act('poser', ['evals', id, m, k], v[k] === i + 1 ? null : i + 1) : 'disabled'} title="${esc(d)}" aria-label="${t}, niveau ${i + 1}${d ? ' : ' + esc(d) : ''}" aria-pressed="${v[k] === i + 1}" class="${v[k] > i ? 'on' : ''} ${prof && sug === i + 1 && !v[k] ? 'sug' : ''}">${i + 1}</button>`).join('')}</div></div>`; }).join('')}</section>`).join('')}</div>`;
 }
 const filtres = (mod, zone, zones = mod === 'circuit' ? C.FAMILLES : C.ZONES) => `<div class="choix">${zones.map(z => `<button aria-pressed="${zone === z}" data-zone="${z}" ${act('zone', z)}>${z}</button>`).join('')}</div>`;
 function bibliotheque() {
@@ -263,7 +273,24 @@ function moi(page = '', sid) {
   if (page === 'exos') return telephone(page, seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre, 'large') + bibliotheque(), 'Exercices');
   if (page === 'cours') return telephone(page, cours(false), 'Cours');
   if (page === 'note') return telephone(page, evaluation(x.id, false), 'Niveau');
-  return telephone('', seancesEleve(x.id, '#/moi/carnet/'), 'Séances');
+  if (page === 'binome') return telephone(page, binome(x.id), 'Binôme', '#/moi');
+  const b = eleveDe(C.binomeDe(E, x.id));
+  return telephone('', `<a class="duo" href="${b ? '#/ami' : '#/moi/binome'}">${ic('classes')}<b>${b ? `Carnet de ${esc(b.prenom)}` : 'Binôme'}</b>${ic(b ? 'edit' : 'plus')}</a>${seancesEleve(x.id, '#/moi/carnet/')}`, 'Séances');
+}
+/** Chacun donne son code et saisit celui de l'autre. */
+function binome(id) {
+  if (!E.codes?.[id]) ecrire(['codes', id], C.nouveauCode(E));
+  const lie = eleveDe(C.binomeDe(E, id)), choisi = eleveDe(E.binomes?.[id]);
+  if (lie) return `<div class="lien"><b class="gros">${esc(eleveDe(id).prenom)}</b><i>${ic('ok')}</i><b class="gros">${esc(lie.prenom)}</b></div><div class="pile"><a class="b plein gr" href="#/ami">Carnet de ${esc(lie.prenom)}</a><button class="b sans" ${act('delier')}>Se délier</button></div>`;
+  return `<div class="code"><span>Mon code</span><b class="gros num">${E.codes[id]}</b></div>${choisi ? `<div class="code attente"><span>En attente de</span><b class="gros">${esc(choisi.prenom)}</b></div><button class="b sans" ${act('delier')}>Annuler</button>` : `<label class="code"><span>Son code</span><input data-code class="gros" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="····"></label>`}`;
+}
+/** Le carnet du binôme, seulement tant que le lien existe. */
+function ami(page = '', sid) {
+  const x = eleveDe(C.binomeDe(E, U.moi));
+  if (!x) return telephone('binome', eleveDe(U.moi) ? binome(U.moi) : vide('Aucun élève'), 'Binôme', '#/moi');
+  if (page === 'carnet' && seanceDe(sid)) return telephone('', joueur(x.id, seanceDe(sid)), `${x.prenom} · ${titre(seanceDe(sid))}`, '#/ami');
+  if (page === 'permis' && exoDe(sid)) return telephone('', unPermis(x.id, sid), `${x.prenom} · Permis`, '#/ami/permis');
+  return telephone('', seg('aller', [['#/ami', 'Séances'], ['#/ami/permis', 'Permis']], page === 'permis' ? '#/ami/permis' : '#/ami', 'large') + (page === 'permis' ? permis(x.id, '#/ami/permis/') : seancesEleve(x.id, '#/ami/carnet/')), `Carnet de ${x.prenom}`, '#/moi');
 }
 
 /* ---------- fenêtres ---------- */
@@ -334,6 +361,12 @@ const A = {
   zero() { chrono = { fin: 0, reste: 0, cle: '' }; dessiner(); },
 };
 Object.assign(A, {
+  lier(code) {
+    const b = C.eleveDuCode(E, code); if (!b || b === U.moi) { $('[data-code]').value = ''; return dire(b ? "C'est ton code" : 'Code inconnu'); }
+    ecrire(['binomes', U.moi], b); dessiner(); if (C.binomeDe(E, U.moi)) dire('Binôme lié');
+  },
+  /** Coupe des deux côtés : il faut ressaisir les deux codes pour se relier. */
+  delier() { const b = C.binomeDe(E, U.moi); if (b) ecrire(['binomes', b], null); ecrire(['binomes', U.moi], null); dessiner(); },
   jeu(cle, o) { Object.assign(jeu(cle), o); dessiner(); }, eval: m => { U.eval = m; dessiner(); }, voirSeance: id => { U.seance = id; dessiner(); },
   format(f) { poser(['seances', location.hash.split('/')[2], 'format'], f); },
   themeEleve(cle, t) { const c = { ...(E.carnets[cle] || {}), theme: t }; for (const k of ['series', 'reps', 'charge', 'repos']) delete c[k]; jeu(cle).vue = ''; poser(['carnets', cle], c); },
@@ -382,20 +415,20 @@ Object.assign(A, {
   },
 });
 const prenoms = t => String(t || '').split(/\n|;/).map(x => x.trim()).filter(Boolean).map(prenom => ({ id: C.id('x'), prenom: prenom.slice(0, 40) }));
-function effacer(id) { Object.keys(E.carnets).filter(k => k.startsWith(id + '/')).forEach(k => poser(['carnets', k], null, false)); poser(['permis', id], null, false); poser(['evals', id], null, false); }
+function effacer(id) { Object.keys(E.carnets).filter(k => k.startsWith(id + '/')).forEach(k => poser(['carnets', k], null, false)); poser(['permis', id], null, false); poser(['evals', id], null, false); poser(['codes', id], null, false); Object.entries(E.binomes || {}).forEach(([a, b]) => { if (a === id || b === id) poser(['binomes', a], null, false); }); }
 
 /* ---------- moteur ---------- */
 let avant = '';
 function dessiner() {
   if ($('dialog[open]')) return;
   const [, page = 'classes', ...r] = location.hash.replace(/^#/, '').split('/').map(decodeURIComponent);
-  U.role = page === 'moi' ? 'eleve' : 'prof';
+  U.role = page === 'moi' ? 'eleve' : page === 'ami' ? 'ami' : 'prof';
   if (!E.etablissements.some(x => x.id === U.etab)) U.etab = E.etablissements[0]?.id || '';
   if (!eleveDe(U.moi)) U.moi = E.classes.find(c => c.eleves.length)?.eleves[0].id || '';
   const f = document.activeElement, cle = f?.dataset.k ? `[data-k="${CSS.escape(f.dataset.k)}"]` : f && f !== document.body ? ['data-a', 'data-v', 'data-p', 'data-u', 'data-c'].map(a => f.getAttribute(a) != null ? `[${a}="${CSS.escape(f.getAttribute(a))}"]` : '').join('') : '';
   const defs = [...document.querySelectorAll('.defile')].map(x => x.scrollLeft), y = scrollY;
-  $('#app').innerHTML = page === 'moi' ? moi(...r) : (P[page] || P.classes)(...r);
-  const d = U.role === 'eleve' ? designDe(C.classeDe(E, U.moi)) : null;
+  $('#app').innerHTML = page === 'moi' ? moi(...r) : page === 'ami' ? ami(...r) : (P[page] || P.classes)(...r);
+  const d = U.role !== 'prof' ? designDe(C.classeDe(E, U.moi)) : null;
   document.body.className = d ? 'eleve' + sombre(d) : ''; document.body.style.cssText = d ? styleDesign(d) : '';
   if (avant === location.hash) { document.querySelectorAll('.defile').forEach((x, i) => { x.scrollLeft = defs[i] || 0; }); scrollTo(0, y); if (cle) $(cle)?.focus({ preventScroll: true }); } else scrollTo(0, 0);
   avant = location.hash; retenirU();
@@ -409,7 +442,7 @@ document.addEventListener('change', e => {
   if (t.dataset.t === 'nombre') { if (t.value === '' || !t.checkValidity()) { dire(t.validationMessage || 'Valeur attendue'); return dessiner(); } return poser(JSON.parse(p), +t.value); }
   poser(JSON.parse(p), t.value || (JSON.parse(p)[0] === 'carnets' ? null : ''));
 });
-document.addEventListener('input', e => { if (e.target.dataset.u === 'q') { U.q = e.target.value; const n = e.target.selectionStart; dessiner(); const i = $('[data-u=q]'); i.focus(); i.setSelectionRange(n, n); } });
+document.addEventListener('input', e => { if (e.target.dataset.code != null && e.target.value.trim().length === 4) return A.lier(e.target.value); if (e.target.dataset.u === 'q') { U.q = e.target.value; const n = e.target.selectionStart; dessiner(); const i = $('[data-u=q]'); i.focus(); i.setSelectionRange(n, n); } });
 document.addEventListener('focusout', e => { const t = e.target; if (t.isContentEditable && t.dataset.p) { const c = JSON.parse(t.dataset.p), v = t.textContent.trim(); let o = E; c.forEach(k => { o = o[k]; }); if (v !== o) poser(c, v, false); } });
 addEventListener('hashchange', dessiner);
 setInterval(() => { const h = document.querySelector('[data-chrono]'); if (!chrono.fin) return; const r = resteChrono(); if (h?.dataset.chrono === chrono.cle) { h.textContent = mmss(r); h.closest('[data-anneau]')?.style.setProperty('--r2', `${(chrono.fin - Date.now()) / 10 / chrono.total}%`); } if (!r) { chrono = { fin: 0, reste: 0, cle: '' }; navigator.vibrate?.([200, 100, 200]); dire('Terminé'); dessiner(); } }, 250);

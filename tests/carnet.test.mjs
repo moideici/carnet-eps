@@ -17,6 +17,22 @@ test('AMRAP : comme AP49, points + bonus × coefficient', () => {
   const r = C.pointsCircuit(s('s4'), { niveau: 1, cases: { ...tour(7, [0, 1, 2, 3]), '7-0': 'pos' } });
   assert.deepEqual([r.pts, r.bonus, r.total, r.norep], [28, 70, 84, 1]);
 });
+test('binôme : lié seulement quand les deux ont saisi le code de l\'autre', () => {
+  const e = structuredClone(lire()), a = 'c1-1', b = 'c1-2';
+  for (const x of [a, b, 'c1-3']) C.poser(e, ['codes', x], C.nouveauCode(e));
+  assert.match(e.codes[a], /^[A-HJ-NP-Z2-9]{4}$/);
+  assert.equal(C.eleveDuCode(e, ` ${e.codes[b].toLowerCase()} `), b); assert.ok(!C.eleveDuCode(e, '')); assert.ok(!C.eleveDuCode(e, '0000'));
+  C.poser(e, ['binomes', a], b); assert.equal(C.binomeDe(e, a), null); assert.equal(C.binomeDe(e, b), null);
+  C.poser(e, ['binomes', b], 'c1-3'); assert.equal(C.binomeDe(e, a), null);
+  C.poser(e, ['binomes', b], a); assert.equal(C.binomeDe(e, a), b); assert.equal(C.binomeDe(e, b), a);
+  C.poser(e, ['binomes', a], a); assert.equal(C.binomeDe(e, a), null);
+});
+test('coach : validé par le binôme, pas par un prénom choisi à la main', () => {
+  const e = structuredClone(lire()), k = 'c1-1/s4'; assert.equal(C.coachValide(e, e.carnets[k]), false);
+  Object.assign(e.carnets[k], { coach: 'Basile', coachId: 'c1-2' }); assert.equal(C.coachValide(e, e.carnets[k]), true);
+  assert.equal(C.seancesCoachees(e, 'c1-2', 'circuit'), 1); assert.equal(C.seancesCoachees(e, 'c1-2', 'classique'), 0);
+  e.carnets[k].coach = 'Camille'; assert.equal(C.coachValide(e, e.carnets[k]), false); assert.equal(C.seancesCoachees(e, 'c1-2', 'circuit'), 0);
+});
 test('EMOM : bonus seulement avec 15/20 s de récup', () => {
   const c = { niveau: 2, cases: tour(2, [0, 1, 2]) };
   assert.equal(C.pointsCircuit(s('s6'), c).total, 6);

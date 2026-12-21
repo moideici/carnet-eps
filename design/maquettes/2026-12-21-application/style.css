@@ -212,3 +212,10 @@ dialog::backdrop{background:rgba(16,24,32,.6)}.score{display:flex;align-items:ba
 .im{position:relative}.im img{position:absolute;inset:0}
 .seg button{flex:none}.seg.large button{flex:1}
 @media (max-width:900px){.tete .titre{flex-basis:calc(100% - 70px)}.tete h1{flex:1 0 calc(100% - 70px)}}
+/* binôme */
+.duo{display:flex;align-items:center;gap:12px;min-height:58px;padding:0 18px;border-radius:var(--r);background:var(--s);margin-bottom:16px;font-size:18px}.duo b{flex:1}.duo:hover{background:var(--creux)}
+.code{display:grid;gap:8px;justify-items:center;text-align:center;padding:26px 16px;border-radius:calc(var(--r)*1.4);background:var(--s);margin-bottom:14px;font-weight:700}
+.code:first-child{background:var(--p);color:var(--sp)}.code b,.code input{font-size:60px;letter-spacing:.08em;line-height:1.1}.code.attente b{font-size:36px;letter-spacing:0}
+.code input{width:100%;border:0;border-bottom:4px solid var(--p);background:none;text-align:center;text-transform:uppercase;padding:0}
+.lien{display:grid;justify-items:center;gap:14px;padding:44px 16px;margin-bottom:16px;border-radius:calc(var(--r)*1.4);background:var(--p);color:var(--sp)}.lien b{font-size:40px}.lien i{width:56px;height:56px;border-radius:50%;background:var(--a);color:#15222E;display:grid;place-items:center}
+.coach{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
