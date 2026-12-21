@@ -1,0 +1,1 @@
+{ "mcpServers": { "carnet-muscu": { "command": "node", "args": ["src/mcp.mjs"] } } }

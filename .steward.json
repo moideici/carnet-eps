@@ -5,8 +5,8 @@
   "type": "web",
   "branche": "main",
   "commandes": {
-    "lancer": "",
-    "tester": "",
+    "lancer": "npm start",
+    "tester": "npm test",
     "construire": "",
     "deployer": ""
   },

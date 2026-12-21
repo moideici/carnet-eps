@@ -1,0 +1,5 @@
+node_modules/
+data/
+# Classeurs d origine : noms d eleves, 60 Mo
+exemples/
+*.log
