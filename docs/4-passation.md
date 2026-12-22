@@ -15,3 +15,4 @@ Vraie application sur `feature/vraie-app` : comptes profs, entrée des élèves 
 - Les outils pc-steward écrivent dans `main` : reporter sur la branche.
 - La région Union européenne n'existe pas dans le simulateur de wrangler : à vérifier à la première mise en ligne.
 - Chez Cloudflare, aucun hasard au chargement d'un module : seulement pendant une requête.
+- Dépôt public : les images venues des classeurs restent hors de git (`app/img/`, sauf `c9`). L'historique d'origine, avec les images, est gardé sur le PC sous `refs/sauvegarde/avec-images` : ne jamais l'envoyer.

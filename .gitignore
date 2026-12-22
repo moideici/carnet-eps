@@ -5,3 +5,6 @@ exemples/
 *.log
 .dev.vars
 .wrangler/
+# Images des classeurs : droits inconnus
+app/img/*
+!app/img/c9.webp

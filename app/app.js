@@ -744,6 +744,8 @@ document.addEventListener('input', e => {
   const er = C.validerDesign(atelier)[0] || ''; $('[data-er]').textContent = er; $('[data-garder]').disabled = !!er; $('[data-ecran]').innerHTML = ecranEleve(atelier, U.ecran);
 });
 document.addEventListener('input', e => { if (e.target.dataset.classe != null && e.target.value.trim().length === 5) return A.classeCode(e.target.value); if (e.target.dataset.code != null && e.target.value.trim().length === 4) return A.lier(e.target.value); if (e.target.dataset.u === 'q') { U.q = e.target.value; const n = e.target.selectionStart; dessiner(); const i = $('[data-u=q]'); i.focus(); i.setSelectionRange(n, n); } });
+/* Une image absente laisse place à l'icône. */
+document.addEventListener('error', e => { const i = e.target; if (i.tagName !== 'IMG') return; const x = document.createElement('span'); x.className = i.className; x.innerHTML = ic('muscu'); if (i.className) i.replaceWith(x); else i.replaceWith(x.firstElementChild); }, true);
 document.addEventListener('submit', async e => {
   const f = e.target, m = f.dataset.entree; if (!m) return; e.preventDefault(); const b = $('button', f); b.disabled = true;
   try { const r = await api({ entrer: 'connexion', creer: 'compte', secours: 'secours' }[m], Object.fromEntries(new FormData(f))); U.porte = 'entrer'; U.cle = ''; entre('#/classes'); if (r.secours) A.montrer('Code de secours', r.secours, "Note-le. C'est le seul moyen d'entrer si tu oublies ton mot de passe."); }

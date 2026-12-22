@@ -35,4 +35,4 @@ Page IA → « Relier une IA » donne la commande à coller. La clé ne voit que
 
 Tests : `npm test`. `CIBLE=http://… node --test tests/securite.test.mjs` lance les tests de sécurité contre un serveur ouvert dont la clé est `cle-de-test`, jamais contre un vrai.
 
-Polices sous licence OFL. L'image `c9` est générée par ChatGPT ; les autres viennent des classeurs : droits à vérifier avant une mise en ligne.
+Polices sous licence OFL. L'image `c9` est générée par ChatGPT. Les autres images d'exercices viennent des classeurs d'origine : leurs droits ne sont pas connus, elles ne sont donc pas dans ce dépôt. Sans elles, l'app affiche une icône, et le prof peut ajouter les siennes.
