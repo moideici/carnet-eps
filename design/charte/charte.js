@@ -17,6 +17,11 @@ window.CHARTE = {
     "texte": "\"Archivo\", \"Segoe UI\", sans-serif",
     "graisse": 750.0
   },
+  // Choix proposés pour le carnet des élèves. Les 10 palettes sont dans coeur.js (PALETTES), contrastes vérifiés par les tests.
+  "carnets": {
+    "polices": ["Archivo", "Fredoka", "Atkinson", "Slab"],
+    "motifs": ["uni", "mouchete", "rayures", "grille", "points", "vagues", "diagonales", "damier"]
+  },
   "espace": 4.0,
   "rayon": 14.0,
   "ombre": "0 1px 2px rgba(21,34,46,.12)",

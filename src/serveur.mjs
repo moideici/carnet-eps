@@ -3,7 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { C, PAGE, RACINE, DOSSIER, lire, modifier } from './magasin.mjs';
+import { C, PAGE, RACINE, DOSSIER, IMAGES, NOM_IMAGE, rangerImage, lire, modifier } from './magasin.mjs';
 
 const PORT = +(process.env.PORT || 4870);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp', '.woff2': 'font/woff2' };
@@ -28,8 +28,20 @@ const serveur = http.createServer(async (q, r) => {
       let t = ''; for await (const m of q) { t += m; if (t.length > 1_000_000) return rendre(413, '{}'); }
       const { chemin: c, valeur } = JSON.parse(t);
       let m; try { m = modifier(e => { C.poser(e, c, valeur); }); } catch (e) { return rendre(e.message === 'Données occupées' ? 503 : 400, JSON.stringify({ erreur: e.message })); }
+      if (c[0] === 'images' && c.length === 2 && valeur == null && NOM_IMAGE.test(c[1])) fs.rmSync(path.join(IMAGES, c[1]), { force: true });
       prevenir(m.version, q.headers['x-client']);
       return rendre(200, JSON.stringify({ version: m.version }));
+    }
+    if (chemin === '/api/image' && q.method === 'POST') {
+      if (!/^application\/json/.test(q.headers['content-type'] || '')) return rendre(415, '{}');
+      let t = ''; for await (const m of q) { t += m; if (t.length > 6_000_000) return rendre(413, '{}'); }
+      let image; try { image = rangerImage(Buffer.from(String(JSON.parse(t).data), 'base64')); } catch (e) { return rendre(400, JSON.stringify({ erreur: e.message })); }
+      prevenir(modifier(e => { C.poser(e, ['images', image], 1); }).version, q.headers['x-client']);
+      return rendre(200, JSON.stringify({ image }));
+    }
+    if (chemin.startsWith('/perso/')) {
+      const n = chemin.slice(7), f = path.join(IMAGES, n); if (!NOM_IMAGE.test(n) || !fs.existsSync(f)) return rendre(404, '', 'text/plain');
+      return rendre(200, fs.readFileSync(f), { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' }[n.split('.')[1]]);
     }
     if (q.method !== 'GET') return rendre(405, '{}');
     const f = path.join(PAGE, chemin === '/' ? 'A.html' : chemin);

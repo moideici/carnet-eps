@@ -116,6 +116,21 @@ test('MCP : un design illisible est refusé', () => {
   assert.throws(() => appeler('create_design', { ...d, couleurs: { ...d.couleurs, texte: '#DDDDDD' } }), /contraste/);
   const r = appeler('create_design', d); appeler('apply_design', { designId: r.id, classId: 'c2' }); assert.equal(lire().classes[1].design, r.id);
 });
+test('variantes : palettes lisibles, options vérifiées, tri des élèves', () => {
+  const d = lire().designs[0]; for (const p of C.PALETTES) assert.deepEqual(C.validerDesign({ ...d, couleurs: p }), [], p.principale);
+  for (const [k, [, l]] of Object.entries(C.OPTIONS)) { for (const v of Object.keys(l)) assert.deepEqual(C.validerDesign({ ...d, [k]: v }), []); assert.equal(C.choixDe({}, k), Object.keys(l)[0]); assert.equal(C.validerDesign({ ...d, [k]: 'zzz' }).length, 1); }
+  assert.equal(C.validerDesign({ ...d, modules: { zzz: true } }).length, 1); assert.equal(C.moduleDe({ modules: { cours: false } }, 'cours'), false);
+  const v = lire().seances.find(x => x.id === 's12'), t = (...m) => C.rang(v, { mesures: Object.fromEntries(m.map((y, i) => [`l1-${i}`, y])) }); assert.ok(t(9.1) > t(9.8, 9.5)); assert.ok(t(12) > t(0)); assert.equal(C.rang(v), null);
+});
+test('MCP : images, variantes et écran du prof', () => {
+  const f = path.join(process.env.CARNET_DONNEES, 'essai.txt'), png = path.join(process.env.CARNET_DONNEES, 'a.png'); fs.writeFileSync(f, '<svg onload=alert(1)>'.repeat(3)); fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
+  assert.throws(() => appeler('add_image', { path: f }), /webp, jpg ou png/); assert.throws(() => appeler('add_image', { path: f + 'x' }), /ENOENT/);
+  const { image } = appeler('add_image', { path: png }); assert.match(image, /^u-[a-z0-9]+\.png$/);
+  appeler('set_image', { target: 'exercise', id: 'c9', image }); assert.equal(lire().exercices.find(x => x.id === 'c9').img, image); appeler('set_image', { target: 'event', id: 's12', eventId: 'l1', image: 'm1' }); appeler('set_image', { target: 'design', id: 'nuit', image }); assert.equal(lire().designs.find(x => x.id === 'nuit').image, image);
+  assert.throws(() => appeler('set_image', { target: 'session', id: 's12', image: '../x' }), /Unknown image/); appeler('set_image', { target: 'exercise', id: 'c9', image: '' }); assert.equal(lire().exercices.find(x => x.id === 'c9').img, '');
+  appeler('update_design', { id: 'piste', accueil: 'parcours', modules: { cours: false } }); assert.throws(() => appeler('update_design', { id: 'piste', accueil: 'zzz' }), /accueil/); assert.equal(lire().designs.find(x => x.id === 'piste').accueil, 'parcours');
+  assert.equal(appeler('update_interface', { eleves: 'tableau', designId: 'nuit' }).eleves, 'tableau'); assert.throws(() => appeler('update_interface', { tri: 'x' }), /tri must/); appeler('update_interface', { designId: '', eleves: 'tuiles' });
+});
 test('MCP en vrai (stdio) et deux programmes qui écrivent en même temps', async () => {
   const avant = lire().seances.length;
   const lancer = () => new Promise((ok, non) => {
@@ -126,7 +141,7 @@ test('MCP en vrai (stdio) et deux programmes qui écrivent en même temps', asyn
     p.stdin.end();
   });
   const [a, b] = await Promise.all([lancer(), lancer()]);
-  assert.equal(a[0].result.serverInfo.name, 'carnet-muscu'); assert.equal(a[1].result.tools.length, 25); assert.equal(a.length, 17); assert.ok(![...a, ...b].some(x => x.error || x.result.isError));
+  assert.equal(a[0].result.serverInfo.name, 'carnet-muscu'); assert.equal(a[1].result.tools.length, 29); assert.equal(a.length, 17); assert.ok(![...a, ...b].some(x => x.error || x.result.isError));
   assert.equal(lire().seances.length, avant + 30);
 });
 test('serveur : enregistre, prévient, refuse les autres sites', async () => {
@@ -140,6 +155,7 @@ test('serveur : enregistre, prévient, refuse les autres sites', async () => {
     appeler('create_session', { type: 'circuit', titre: 'Signal', libre: true });
     assert.match(Buffer.from((await flux.read()).value).toString(), /version/); await flux.cancel();
     assert.equal((await post({ chemin: ['version'], valeur: 1 })).status, 400);
+    assert.equal((await fetch(url + '/api/image', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: Buffer.from('<svg>'.repeat(9)).toString('base64') }) })).status, 400); assert.equal((await fetch(url + '/perso/..%2fetat.json')).status, 404);
     assert.equal((await post({}, { origin: 'http://ailleurs.example' })).status, 403);
     assert.equal((await fetch(url + '/..%2f..%2f..%2fpackage.json')).status, 404);
     assert.match(await (await fetch(url)).text(), /Carnet muscu/);

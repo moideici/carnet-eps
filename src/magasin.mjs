@@ -32,6 +32,14 @@ function ecrire(e) {
   fs.writeFileSync(tmp, JSON.stringify(e));
   for (let i = 0; ; i++) try { fs.renameSync(tmp, FICHIER); return; } catch (x) { if (i > 40) throw x; dormir(15); }
 }
+export const IMAGES = path.join(DOSSIER, 'images');
+export const NOM_IMAGE = /^u-[a-z0-9]{1,16}\.(webp|jpg|png)$/;
+/** Range une image à côté des données. Le type vient de son contenu, jamais de son nom. */
+export function rangerImage(b) {
+  const type = b.length < 12 ? '' : b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' ? 'webp' : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'jpg' : b.toString('latin1', 0, 8) === '\x89PNG\r\n\x1a\n' ? 'png' : '';
+  if (!type) throw new Error('Image refusée : webp, jpg ou png'); if (b.length > 4_000_000) throw new Error('Image refusée : 4 Mo au plus');
+  const nom = `${C.id('u-')}.${type}`; fs.mkdirSync(IMAGES, { recursive: true }); fs.writeFileSync(path.join(IMAGES, nom), b, { flag: 'wx' }); return nom;
+}
 export function lire() {
   if (!fs.existsSync(FICHIER)) sousVerrou(() => { if (!fs.existsSync(FICHIER)) ecrire(C.depart(globalThis.CATALOGUE)); });
   return C.completer(JSON.parse(fs.readFileSync(FICHIER, 'utf8')));

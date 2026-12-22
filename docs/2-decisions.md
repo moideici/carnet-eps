@@ -33,3 +33,11 @@ Gardé pour le prof : les notes, les codes d'accès, et la suppression de ce qu'
 
 ## 2026-12-21 — Le navigateur garde tout ce qui n'est pas encore envoyé
 Pourquoi : Demandé par la personne. Le téléphone retient l'élève, la page, le chrono et les saisies faites sans réseau, puis les envoie au retour du serveur.
+
+## 2026-12-22 — Le prof et l'IA ajoutent des images
+Pourquoi : Demandé par la personne. Une image se pose sur un exercice, une séance, une épreuve ou l'en-tête d'un carnet. La page la réduit avant de la garder, ce qui retire aussi le lieu et l'appareil d'une photo. L'IA ajoute un fichier du PC, sans réduction.
+Essai : « Pompes sur les genoux » générée avec ChatGPT. Gemini a échoué. Une image générée doit être vérifiée par le prof.
+
+## 2026-12-22 — Le carnet se compose par classe
+Pourquoi : La personne veut une interface bien plus modulable. Un design règle couleurs, police, dispositions, formes et parties affichées, avec un vrai écran d'élève en aperçu. Des couleurs illisibles ne s'enregistrent pas. Le prof choisit aussi l'affichage de son écran.
+Écarté : Un réglage par élève

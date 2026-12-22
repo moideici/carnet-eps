@@ -1,7 +1,8 @@
 // MCP du carnet (stdio, sans dépendance). Ce que lit le modèle est en anglais ; ce que lisent profs et élèves est en français.
 import readline from 'node:readline';
 import { pathToFileURL } from 'node:url';
-import { C, lire, modifier } from './magasin.mjs';
+import fs from 'node:fs';
+import { C, lire, modifier, rangerImage } from './magasin.mjs';
 
 const S = (description, plus = {}) => ({ type: 'string', description, ...plus });
 const I = (description, minimum, maximum) => ({ type: 'integer', description, minimum, maximum });
@@ -32,7 +33,11 @@ const DESIGN = {
   nom: S('Short French name', { maxLength: 40 }),
   couleurs: objet({ principale: COULEUR('Header and buttons'), accent: COULEUR('Highlights'), fond: COULEUR('Page background'), surface: COULEUR('Cards'), texte: COULEUR('Text') }),
   rayon: { type: 'number', minimum: 0, maximum: 24, description: 'Corner radius in px' }, largeur: { type: 'number', minimum: 75, maximum: 125, description: 'Heading width in %, 75 condensed to 125 expanded' }, motif: S('Header pattern', { enum: C.MOTIFS }),
+  ...Object.fromEntries(Object.entries(C.OPTIONS).map(([k, [, l]]) => [k, S({ accueil: 'Student home layout: one featured session, list, grid, or a path of steps', menu: 'Menu position', entete: 'Header style', progression: 'Progress display', series: 'Shape of the set markers', densite: 'Spacing', police: 'Font: archivo sporty, fredoka round and playful, atkinson most readable, slab classic', casse: 'Heading case', taille: 'Text size', cartes: 'Card style', boutons: 'Button style' }[k], { enum: Object.keys(l) })])),
+  modules: { type: 'object', additionalProperties: false, properties: Object.fromEntries(Object.keys(C.MODULES).map(k => [k, { type: 'boolean' }])), description: 'Parts of the booklet to show (true, default) or hide (false)' },
 };
+const DE_BASE = ['nom', 'couleurs', 'rayon', 'largeur', 'motif'];
+const imageConnue = (e, r) => typeof r === 'string' && (Object.hasOwn(e.images, r) || CATALOGUE.some(x => x.img === r));
 
 /** Reporte les champs reçus sur la séance, sans en laisser passer d'autres. */
 function remplir(e, s, a) {
@@ -154,11 +159,23 @@ export const OUTILS = {
       const x = { id: C.id('x'), module: a.module, zone: a.zone, nom: a.nom.trim(), dur: 0, muscles: textes(a.muscles, 'muscles', 1, 4), criteres: a.module === 'classique' ? textes(a.criteres, 'criteres', 5, 5) : ['', '', '', '', ''], rea: textes(a.realisation, 'realisation', 1, 4), img: '' };
       e.exercices.push(x); journal(e, `Exercice ajouté : ${x.nom}`); return x;
     }).resultat },
-  get_design: { description: 'Read one booklet design (colours, corners, headings, header pattern).', readOnly: true, inputSchema: objet({ id: S('Design id') }, ['id']), run: a => trouver(lire().designs, a.id, 'design') },
-  create_design: { description: 'Create a booklet design: the look students see. Text contrast is checked (4.5 minimum). Green, orange and red are already used for the endurance, volume and force themes.', inputSchema: objet(DESIGN, Object.keys(DESIGN)),
-    run: a => modifier(e => { permis(e, 'design'); const d = { id: C.id('d'), auteur: 'ia', ...Object.fromEntries(Object.keys(DESIGN).map(k => [k, a[k]])) }; d.couleurs = couleurs(d.couleurs); verifier(d); e.designs.push(d); journal(e, `Design créé : ${d.nom}`); return d; }).resultat },
-  update_design: { description: 'Change a design made by an AI. Send only the fields to change.', inputSchema: objet({ id: S('Design id'), ...DESIGN }, ['id']),
-    run: a => modifier(e => { permis(e, 'design'); const d = trouver(e.designs, a.id, 'design'); if (d.auteur !== 'ia') erreur('Only AI designs can be changed. Create a new one.'); const n = copie(d); for (const k of Object.keys(DESIGN)) if (a[k] !== undefined) n[k] = k === 'couleurs' ? couleurs({ ...d.couleurs, ...a.couleurs }) : a[k]; verifier(n); e.designs[e.designs.indexOf(d)] = n; journal(e, `Design modifié : ${n.nom}`); return n; }).resultat },
+  get_design: { description: 'Read one booklet design: colours, fonts, layouts, visible parts.', readOnly: true, inputSchema: objet({ id: S('Design id') }, ['id']), run: a => trouver(lire().designs, a.id, 'design') },
+  create_design: { description: 'Create a booklet design: the look students see. Text contrast is checked (4.5 minimum). Green, orange and red are already used for the endurance, volume and force themes.', inputSchema: objet(DESIGN, DE_BASE),
+    run: a => modifier(e => { permis(e, 'design'); const d = { id: C.id('d'), auteur: 'ia', ...Object.fromEntries(Object.keys(DESIGN).filter(k => a[k] !== undefined).map(k => [k, a[k]])) }; d.couleurs = couleurs(d.couleurs); verifier(d); e.designs.push(d); journal(e, `Design créé : ${d.nom}`); return d; }).resultat },
+  update_design: { description: 'Change a design. Classes using it see the change at once. Send only the fields to change.', inputSchema: objet({ id: S('Design id'), ...DESIGN }, ['id']),
+    run: a => modifier(e => { permis(e, 'design'); const d = trouver(e.designs, a.id, 'design'); const n = copie(d); for (const k of Object.keys(DESIGN)) if (a[k] !== undefined) n[k] = k === 'couleurs' ? couleurs({ ...d.couleurs, ...a.couleurs }) : k === 'modules' ? { ...d.modules, ...a.modules } : a[k]; verifier(n); e.designs[e.designs.indexOf(d)] = n; journal(e, `Design modifié : ${n.nom}`); return n; }).resultat },
+  update_interface: { description: "Change the teacher's own screen: its look (any design), how classes and students are shown, and the sort order.", inputSchema: objet({ designId: S('Design id, or "" for the default look'), classes: S('Classes page', { enum: Object.keys(C.PROF.classes) }), eleves: S('Students of a class', { enum: Object.keys(C.PROF.eleves) }), tri: S('Sort: class order, first name, least advanced first, best first', { enum: Object.keys(C.PROF.tri) }) }),
+    run: a => modifier(e => { permis(e, 'design'); for (const k of Object.keys(C.PROF)) if (a[k] !== undefined) { if (!Object.hasOwn(C.PROF[k], a[k])) erreur(`${k} must be one of: ${Object.keys(C.PROF[k]).join(', ')}`); e.prof[k] = a[k]; } if (a.designId) e.prof.design = trouver(e.designs, a.designId, 'design').id; else if (a.designId === '') delete e.prof.design; journal(e, 'Écran du prof modifié'); return e.prof; }).resultat },
+  list_images: { description: 'Images that can be placed with set_image: the ones added by the teacher or by you, and the exercise library.', readOnly: true, inputSchema: objet({}), run: () => { const e = lire(); return { added: Object.keys(e.images), library: CATALOGUE.filter(x => x.img).map(x => ({ image: x.img, shows: x.nom })), exercisesWithoutImage: e.exercices.filter(x => !x.img).map(x => ({ id: x.id, nom: x.nom })) }; } },
+  add_image: { description: 'Add an image file from this computer (webp, jpg or png, 4 MB at most), then place it with set_image. Use only images the teacher may use. Look at the image first: an exercise image must show a safe, correct posture.', inputSchema: objet({ path: S('Absolute path of the file') }, ['path']),
+    run: a => { const e = lire(); if (!e.ia.seances && !e.ia.design) permis(e, 'seances'); let b; try { if (fs.statSync(a.path).size > 4_000_000) erreur('Image refusée : 4 Mo au plus'); b = fs.readFileSync(a.path); } catch (x) { erreur(x.code ? `Cannot read this file: ${x.code}` : x.message); } const image = rangerImage(b); return modifier(f => { f.images[image] = 1; journal(f, 'Image ajoutée'); return { image }; }).resultat; } },
+  set_image: { description: 'Place an image on an exercise, a session cover, one event of a session, or a design header. image "" removes it.', inputSchema: objet({ target: S('Where', { enum: ['exercise', 'session', 'event', 'design'] }), id: S('Id of the exercise, session or design'), eventId: S('Event id (epreuves[].id in get_session), only for "event"'), image: S('From list_images or add_image') }, ['target', 'id', 'image']),
+    run: a => modifier(e => {
+      permis(e, a.target === 'design' ? 'design' : 'seances'); if (a.image && !imageConnue(e, a.image)) erreur('Unknown image. Use list_images or add_image.');
+      const o = a.target === 'exercise' ? trouver(e.exercices, a.id, 'exercise') : a.target === 'design' ? trouver(e.designs, a.id, 'design') : ['session', 'event'].includes(a.target) ? trouver(e.seances, a.id, 'session') : erreur('target must be exercise, session, event or design');
+      const x = a.target === 'event' ? trouver(o.epreuves || [], a.eventId, 'event') : o, k = a.target === 'design' ? 'image' : 'img'; if (a.image) x[k] = a.image; else if (a.target === 'exercise') x[k] = ''; else delete x[k];
+      journal(e, `Image ${a.image ? 'placée' : 'retirée'} : ${x.nom || x.titre}`); return { target: a.target, id: a.id, image: a.image };
+    }).resultat },
   apply_design: { description: 'Use a design for a class. Students see it at once.', inputSchema: objet({ designId: S('Design id'), classId: S('Class id') }, ['designId', 'classId']),
     run: a => modifier(e => { permis(e, 'design'); const d = trouver(e.designs, a.designId, 'design'), c = trouver(e.classes, a.classId, 'class'); c.design = d.id; journal(e, `Design ${d.nom} appliqué : ${c.nom}`); return { classe: c.nom, design: d.nom }; }).resultat },
 };
@@ -174,7 +191,7 @@ export function appeler(nom, args = {}) {
 export function repondre(m) {
   const { method, params = {} } = m;
   if (method === 'initialize') return { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'carnet-muscu', version: '0.1.0' },
-    instructions: 'Carnet muscu: PE booklets for school classes, strength training and other sports (students are minors). You can manage schools, classes, sports, sessions, exercises and designs; the teacher can turn off each access. Flow: get_overview first, list_exercises for strength training, optionally get_class_results, then create_session. New sessions are drafts: publish only when the teacher asks. Marks and student access codes stay with the teacher. Keep loads and volumes inside the theme ranges. Write student-facing text in short, simple French.' };
+    instructions: 'Carnet muscu: PE booklets for school classes, strength training and other sports (students are minors). You can manage schools, classes, sports, sessions, exercises, images, designs and the teacher\'s own screen; the teacher can turn off each access. Flow: get_overview first, list_exercises for strength training, optionally get_class_results, then create_session. New sessions are drafts: publish only when the teacher asks. Marks and student access codes stay with the teacher. Keep loads and volumes inside the theme ranges. Write student-facing text in short, simple French.' };
   if (method === 'ping') return {};
   if (method === 'tools/list') return { tools: Object.entries(OUTILS).map(([name, o]) => ({ name, description: o.description, inputSchema: o.inputSchema, annotations: { readOnlyHint: !!o.readOnly, destructiveHint: !!o.destructive, openWorldHint: false } })) };
   if (method === 'tools/call') { try { return { content: [{ type: 'text', text: JSON.stringify(appeler(params.name, params.arguments || {})) }] }; } catch (e) { return { content: [{ type: 'text', text: e.message }], isError: true }; } }

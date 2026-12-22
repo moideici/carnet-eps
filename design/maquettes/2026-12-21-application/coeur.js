@@ -201,7 +201,29 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
 const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
 const surCouleur = h => contraste(h, '#FFFFFF') >= contraste(h, '#15222E') ? '#FFFFFF' : '#15222E';
-const MOTIFS = ['uni', 'mouchete', 'rayures', 'grille'];
+const MOTIFS = ['uni', 'mouchete', 'rayures', 'grille', 'points', 'vagues', 'diagonales', 'damier'];
+/** Variantes d'un carnet. La première de chaque liste vaut quand rien n'est choisi. */
+const OPTIONS = {
+  accueil: ['Accueil', { vedette: 'Vedette', liste: 'Liste', grille: 'Grille', parcours: 'Parcours' }], menu: ['Menu', { bas: 'En bas', haut: 'En haut' }], entete: ['En-tête', { plein: 'Plein', court: 'Court', clair: 'Clair' }],
+  progression: ['Progression', { haltere: 'Haltère', barre: 'Barre', anneau: 'Anneau', points: 'Points' }], series: ['Séries', { ronds: 'Ronds', carres: 'Carrés', barres: 'Barres' }], densite: ['Espace', { aere: 'Aéré', compact: 'Compact' }],
+  police: ['Police', { archivo: 'Sport', fredoka: 'Ronde', atkinson: 'Très lisible', slab: 'Classique' }], casse: ['Titres', { normal: 'Normaux', majuscules: 'Majuscules' }], taille: ['Taille', { normal: 'Normale', grand: 'Grande', geant: 'Très grande' }],
+  cartes: ['Cartes', { pleines: 'Pleines', contour: 'Contour', ombre: 'Ombre' }], boutons: ['Boutons', { pleins: 'Pleins', contour: 'Contour', relief: 'Relief' }],
+};
+const MODULES = { binome: 'Binôme', points: 'Points et paliers', ressentis: 'Ressentis', repos: 'Chrono de repos', images: 'Images', permis: 'Permis', exos: 'Exercices', cours: 'Cours', niveau: 'Niveau' };
+const PALETTES = [['#0B4FD8', '#FFFFFF', '#F0F3F6', '#15222E', '#FFC21A'], ['#A93A22', '#F3EFEC', '#FFFFFF', '#2B1A15', '#F2C9B8'], ['#0F6B57', '#E9F0EC', '#FFFFFF', '#10261F', '#F4A93B'], ['#6A2C91', '#FFFFFF', '#F4EFF7', '#261433', '#FFD23F'], ['#B3185A', '#FFFFFF', '#F9EFF3', '#33101F', '#7BD8C5'],
+  ['#1F2A37', '#FFFFFF', '#EEF0F2', '#1F2A37', '#FF8A3D'], ['#006D8F', '#EDF6F9', '#FFFFFF', '#0B2A35', '#FF9F6B'], ['#7FB2FF', '#101820', '#1B2632', '#EAF0F5', '#FFC21A'], ['#7BE0A3', '#0E1A14', '#182A20', '#E8F5EC', '#FFD166'], ['#FFB35C', '#1C1410', '#2B201A', '#F8EDE4', '#7FD6E8']]
+  .map(([principale, fond, surface, texte, accent]) => ({ principale, fond, surface, texte, accent }));
+const choixDe = (d, k) => Object.hasOwn(OPTIONS[k][1], d?.[k] ?? '') ? d[k] : Object.keys(OPTIONS[k][1])[0];
+const moduleDe = (d, k) => d?.modules?.[k] !== false;
+/** Affichage du prof. */
+const PROF = { classes: { cartes: 'Cartes', liste: 'Liste' }, eleves: { tuiles: 'Tuiles', liste: 'Liste', tableau: 'Tableau' }, tri: { ordre: 'Ordre de la classe', nom: 'Par prénom', retard: 'Moins avancés', resultat: 'Meilleurs' } };
+const choixProf = (e, k) => Object.hasOwn(PROF[k], e.prof?.[k] ?? '') ? e.prof[k] : Object.keys(PROF[k])[0];
+/** Nombre qui classe les élèves d'une séance, du meilleur au moins bon. null : rien de fait. */
+function rang(s, c) {
+  if (!c) return null; if (s.type === 'circuit') return pointsCircuit(s, c).total; if (s.type === 'classique') return avancement(s, c);
+  const x = s.epreuves[0], l = essaisDe(x, c).filter(v => v != null), bons = l.filter(v => v > 0);
+  return !l.length ? null : x.mesure === 'temps' ? bons.length ? -Math.min(...bons) : -Infinity : x.mesure === 'distance' ? Math.max(...l) : l.reduce((a, b) => a + b, 0);
+}
 
 /* ---------- validation ---------- */
 const CLES = { charge: 'charge', series: 'séries', reps: 'répétitions', repos: 'repos' };
@@ -254,6 +276,8 @@ function validerDesign(d) {
   if (!(d.rayon >= 0 && d.rayon <= 24)) er.push('rayon : 0 à 24');
   if (!(d.largeur >= 75 && d.largeur <= 125)) er.push('largeur : 75 à 125');
   if (!MOTIFS.includes(d.motif)) er.push(`motif : ${MOTIFS.join(', ')}`);
+  for (const [k, [, l]] of Object.entries(OPTIONS)) if (d[k] != null && !Object.hasOwn(l, d[k])) er.push(`${k} : ${Object.keys(l).join(', ')}`);
+  for (const [k, v] of Object.entries(d.modules || {})) if (!Object.hasOwn(MODULES, k) || typeof v !== 'boolean') er.push(`modules : ${Object.keys(MODULES).join(', ')}, vrai ou faux`);
   if (!er.length) for (const [a, b, min] of [['texte', 'fond', 4.5], ['texte', 'surface', 4.5], ['principale', 'surface', 3]]) {
     const r = contraste(c[a], c[b]); if (r < min) er.push(`contraste ${a} sur ${b} : ${r.toFixed(1)}, il faut ${min}`);
   }
@@ -347,6 +371,8 @@ function depart(catalogue) {
 /** Données d'exemple des autres sports et codes de classe, ajoutés une seule fois, aussi à un état enregistré avant leur arrivée. */
 function completer(e) {
   e.ia = { classes: true, publier: true, ...e.ia }; e.sports ??= {};
+  if (!e.images) { e.images = {}; const x = e.exercices.find(x => x.id === 'c9'); if (x && !x.img) x.img = 'c9'; }
+  e.prof ??= {};
   if (e.acces) return e;
   e.acces = {};
   if (!e.classes.some(c => c.id === 'c1')) return e;
@@ -377,7 +403,7 @@ const coachValide = (e, c) => !!c?.coachId && classeDe(e, c.coachId)?.eleves.fin
 const seancesCoachees = (e, eleve, type) => Object.entries(e.carnets).filter(([k, c]) => c?.coachId === eleve && coachValide(e, c) && e.seances.find(s => s.id === k.split('/')[1])?.type === type).length;
 
 /** Écrit une valeur à un chemin ; undefined efface. Seules ces racines sont modifiables. */
-const RACINES = ['etablissements', 'classes', 'seances', 'exercices', 'permis', 'carnets', 'evals', 'cours', 'designs', 'ia', 'journal', 'codes', 'binomes', 'acces', 'sports'];
+const RACINES = ['etablissements', 'classes', 'seances', 'exercices', 'permis', 'carnets', 'evals', 'cours', 'designs', 'ia', 'journal', 'codes', 'binomes', 'acces', 'sports', 'images', 'prof'];
 function poser(e, chemin, valeur) {
   if (!Array.isArray(chemin) || !chemin.length || !RACINES.includes(chemin[0])) throw new Error('Chemin refusé');
   if (chemin.some(k => !['string', 'number'].includes(typeof k) || ['__proto__', 'constructor', 'prototype'].includes(String(k)))) throw new Error('Chemin refusé');
@@ -398,5 +424,5 @@ function poser(e, chemin, valeur) {
 globalThis.CARNET = { THEMES, CRITERES, CRITERES_PERMIS, ZONES, FAMILLES, RESSENTIS, MODIFS, NOREP, RECUPS, FORMATS, PALIERS, BERGER, EVALS, MOTIFS,
   chargeMax, chargeDeTravail, permisValide, pointsCircuit, palier, avancement, seancesDe, classeDe, pointsEleve, suggestion, note, contraste, surCouleur,
   validerSeance, validerDesign, uneSeance, depart, poser, id, nouveauCode, eleveDuCode, binomeDe, coachValide, seancesCoachees,
-  sportsDe, validerSport, MESURES, SPORTS, RESSENTI_SPORT, essaisDe, lireMesure, secondes, ecrireMesure, resultat, uneEpreuve, nouveauCodeClasse, classeDuCode, completer };
+  OPTIONS, MODULES, PALETTES, PROF, choixDe, moduleDe, choixProf, rang, sportsDe, validerSport, MESURES, SPORTS, RESSENTI_SPORT, essaisDe, lireMesure, secondes, ecrireMesure, resultat, uneEpreuve, nouveauCodeClasse, classeDuCode, completer };
 })();

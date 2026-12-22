@@ -11,7 +11,7 @@ Rien à installer, Node 22 ou plus. Tests : `npm test`.
 ```
 claude mcp add --scope user carnet-muscu -- node "C:/Users/G/Dev/1-produits/carnet-muscu/src/mcp.mjs"
 ```
-L'IA gère établissements, classes, élèves, sports, séances, exercices et designs. Le prof règle ses accès dans la page IA. Elle ne touche ni aux notes, ni aux codes d'accès, ni à ce qu'un élève a déjà rempli.
+L'IA gère établissements, classes, élèves, sports, séances, exercices, images, designs et l'écran du prof. Le prof règle ses accès dans la page IA. Elle ne touche ni aux notes, ni aux codes d'accès, ni à ce qu'un élève a déjà rempli.
 
 ## Fichiers
 | Fichier | Rôle |
@@ -21,4 +21,4 @@ L'IA gère établissements, classes, élèves, sports, séances, exercices et de
 | `src/magasin.mjs`, `src/serveur.mjs`, `src/mcp.mjs` | données, serveur local, MCP |
 | `exemples/` | les deux classeurs d'origine, hors de git (prénoms d'élèves) |
 
-Police Archivo, licence OFL. Les images d'exercices viennent des classeurs : droits à vérifier avant une mise en ligne.
+Polices Archivo, Fredoka, Atkinson Hyperlegible Next et Roboto Slab, licence OFL. Les images ajoutées vont dans `data/images/`. L'image `c9` est générée par ChatGPT ; les autres viennent des classeurs : droits à vérifier avant une mise en ligne.
