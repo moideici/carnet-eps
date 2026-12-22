@@ -1,8 +1,10 @@
-// MCP du carnet (stdio, sans dépendance). Ce que lit le modèle est en anglais ; ce que lisent profs et élèves est en français.
-import readline from 'node:readline';
-import { pathToFileURL } from 'node:url';
-import fs from 'node:fs';
-import { C, lire, modifier, rangerImage } from './magasin.mjs';
+// Les outils du MCP, servis par /mcp. Ce que lit le modèle est en anglais ; ce que lisent profs et élèves est en français.
+import '../app/catalogue.js';
+import '../app/coeur.js';
+const C = globalThis.CARNET, CATALOGUE = globalThis.CATALOGUE;
+// Chaque appel s'exécute d'un trait, sur l'espace du prof à qui appartient la clé.
+let espace;
+const lire = () => espace.lire(), modifier = fn => espace.modifier(fn);
 
 const S = (description, plus = {}) => ({ type: 'string', description, ...plus });
 const I = (description, minimum, maximum) => ({ type: 'integer', description, minimum, maximum });
@@ -167,8 +169,8 @@ export const OUTILS = {
   update_interface: { description: "Change the teacher's own screen: its look (any design), how classes and students are shown, and the sort order.", inputSchema: objet({ designId: S('Design id, or "" for the default look'), classes: S('Classes page', { enum: Object.keys(C.PROF.classes) }), eleves: S('Students of a class', { enum: Object.keys(C.PROF.eleves) }), tri: S('Sort: class order, first name, least advanced first, best first', { enum: Object.keys(C.PROF.tri) }) }),
     run: a => modifier(e => { permis(e, 'design'); for (const k of Object.keys(C.PROF)) if (a[k] !== undefined) { if (!Object.hasOwn(C.PROF[k], a[k])) erreur(`${k} must be one of: ${Object.keys(C.PROF[k]).join(', ')}`); e.prof[k] = a[k]; } if (a.designId) e.prof.design = trouver(e.designs, a.designId, 'design').id; else if (a.designId === '') delete e.prof.design; journal(e, 'Écran du prof modifié'); return e.prof; }).resultat },
   list_images: { description: 'Images that can be placed with set_image: the ones added by the teacher or by you, and the exercise library.', readOnly: true, inputSchema: objet({}), run: () => { const e = lire(); return { added: Object.keys(e.images), library: CATALOGUE.filter(x => x.img).map(x => ({ image: x.img, shows: x.nom })), exercisesWithoutImage: e.exercices.filter(x => !x.img).map(x => ({ id: x.id, nom: x.nom })) }; } },
-  add_image: { description: 'Add an image file from this computer (webp, jpg or png, 4 MB at most), then place it with set_image. Use only images the teacher may use. Look at the image first: an exercise image must show a safe, correct posture.', inputSchema: objet({ path: S('Absolute path of the file') }, ['path']),
-    run: a => { const e = lire(); if (!e.ia.seances && !e.ia.design) permis(e, 'seances'); let b; try { if (fs.statSync(a.path).size > 4_000_000) erreur('Image refusée : 4 Mo au plus'); b = fs.readFileSync(a.path); } catch (x) { erreur(x.code ? `Cannot read this file: ${x.code}` : x.message); } const image = rangerImage(b); return modifier(f => { f.images[image] = 1; journal(f, 'Image ajoutée'); return { image }; }).resultat; } },
+  add_image: { description: 'Get a one-time address to send one image file (webp, jpg or png, 1.5 MB at most, valid 10 minutes). Run the returned command with the real file path, then place the image with set_image. Resize the file and remove its metadata first. Use only images the teacher may use. Look at the image first: an exercise image must show a safe, correct posture.', inputSchema: objet({}),
+    run: () => { const e = lire(); if (!e.ia.seances && !e.ia.design) permis(e, 'seances'); const url = espace.depot(); return { command: `curl --fail --data-binary @FILE -H "content-type: application/octet-stream" ${url}`, returns: '{"image": "..."}' }; } },
   set_image: { description: 'Place an image on an exercise, a session cover, one event of a session, or a design header. image "" removes it.', inputSchema: objet({ target: S('Where', { enum: ['exercise', 'session', 'event', 'design'] }), id: S('Id of the exercise, session or design'), eventId: S('Event id (epreuves[].id in get_session), only for "event"'), image: S('From list_images or add_image') }, ['target', 'id', 'image']),
     run: a => modifier(e => {
       permis(e, a.target === 'design' ? 'design' : 'seances'); if (a.image && !imageConnue(e, a.image)) erreur('Unknown image. Use list_images or add_image.');
@@ -188,21 +190,13 @@ export function appeler(nom, args = {}) {
   for (const k of Object.keys(args)) if (!o.inputSchema.properties[k]) erreur(`Unknown argument: ${k}`);
   return o.run(args);
 }
-export function repondre(m) {
+export function repondre(m, contexte) {
+  espace = contexte;
   const { method, params = {} } = m;
-  if (method === 'initialize') return { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'carnet-muscu', version: '0.1.0' },
+  if (method === 'initialize') return { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'carnet-eps', version: '1.0.0' },
     instructions: 'Carnet EPS: PE booklets for school classes, for every sport (students are minors). Strength training ("muscu") is one sport among the others: do not favour it. You can manage schools, classes, sports, sessions, exercises, images, designs and the teacher\'s own screen; the teacher can turn off each access. Flow: get_overview first, list_exercises for strength training, optionally get_class_results, then create_session. New sessions are drafts: publish only when the teacher asks. Marks and student access codes stay with the teacher. Keep loads and volumes inside the theme ranges. Write student-facing text in short, simple French.' };
   if (method === 'ping') return {};
   if (method === 'tools/list') return { tools: Object.entries(OUTILS).map(([name, o]) => ({ name, description: o.description, inputSchema: o.inputSchema, annotations: { readOnlyHint: !!o.readOnly, destructiveHint: !!o.destructive, openWorldHint: false } })) };
   if (method === 'tools/call') { try { return { content: [{ type: 'text', text: JSON.stringify(appeler(params.name, params.arguments || {})) }] }; } catch (e) { return { content: [{ type: 'text', text: e.message }], isError: true }; } }
   throw Object.assign(new Error(`Method not found: ${method}`), { code: -32601 });
-}
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const ecrire = o => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...o }) + '\n');
-  readline.createInterface({ input: process.stdin }).on('line', l => {
-    if (!l.trim()) return;
-    let m; try { m = JSON.parse(l); } catch { return ecrire({ id: null, error: { code: -32700, message: 'Parse error' } }); }
-    if (m.id === undefined) return;
-    try { ecrire({ id: m.id, result: repondre(m) }); } catch (e) { ecrire({ id: m.id, error: { code: e.code || -32603, message: e.message } }); }
-  });
 }

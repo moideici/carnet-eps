@@ -1,0 +1,11 @@
+{
+  "name": "carnet-eps",
+  "main": "src/nuage.mjs",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./app", "run_worker_first": ["/api/*", "/perso/*", "/mcp"] },
+  "durable_objects": { "bindings": [{ "name": "BASE", "class_name": "Base" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Base"] }],
+  "observability": { "enabled": false }
+  // Secret à poser avant la mise en ligne : CLE_INSTALLATION (npx wrangler secret put CLE_INSTALLATION)
+}

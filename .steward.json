@@ -12,6 +12,7 @@
   },
   "dossiers": {
     "code": "src",
+    "interface": "app",
     "tests": "tests"
   },
   "worktrees": {

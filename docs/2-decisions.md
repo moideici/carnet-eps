@@ -16,7 +16,7 @@ Pourquoi : Les élèves sont mineurs et une charge mal choisie blesse. Le prof c
 ## 2026-12-21 — Le coach est validé par le binôme, avec un code saisi des deux côtés
 Pourquoi : Demandé par la personne. Le binôme est facultatif. Une fois lié, chacun remplit les séances et les permis de l'autre ; sa première saisie dans une séance le note comme coach. Le prof peut toujours choisir un coach à la main, sans la coche.
 Écarté : Un élève qui choisit lui-même son coach dans une liste ; Un lien avec un seul code
-À faire avant une mise en ligne : la maquette n'a pas de comptes, le lien est vérifié par la page et pas par le serveur.
+Fait le 2026-12-22 : le serveur vérifie le lien et note lui-même le coach.
 
 ## 2026-12-21 — Les autres sports partagent un seul type de séance
 Pourquoi : La personne trouve l'app peu pratique hors muscu. Une séance de sport est une liste d'épreuves ; chaque épreuve a une mesure (temps, mètres, nombre, réussi, match) et des essais. Choisir un sport donne une séance déjà prête. Les écrans propres à la muscu tiennent dans un onglet, caché aux classes qui n'en font pas.
@@ -25,7 +25,7 @@ Pourquoi : La personne trouve l'app peu pratique hors muscu. Une séance de spor
 ## 2026-12-21 — Entrée des élèves : code classe, prénom, code secret à 4 chiffres
 Pourquoi : Pas d'e-mail ni de numéro demandés à des mineurs, et rien à préparer pour le prof. L'élève choisit son code à la première entrée, le téléphone s'en souvient, 5 erreurs bloquent, le prof remet à zéro.
 Écarté : Compte avec e-mail ; Code classe seul, car chacun pourrait ouvrir le carnet d'un autre
-À faire avant une mise en ligne : la vérification se fait dans la page et le code est lisible dans les données. Il faut la faire sur le serveur, avec un compte pour le prof.
+Fait le 2026-12-22 : le serveur vérifie le code, qui n'est gardé que haché.
 
 ## 2026-12-21 — L'IA gère tout
 Pourquoi : Demandé par la personne. Le MCP gère établissements, classes, élèves, sports, séances (publication comprise), exercices et designs. Une séance naît en brouillon et l'IA ne la publie que si le prof le demande. Chaque accès se coupe dans la page IA.
@@ -45,3 +45,14 @@ Pourquoi : La personne veut une interface bien plus modulable. Un design règle 
 ## 2026-12-22 — La musculation est un sport parmi les autres
 Pourquoi : Demandé par la personne. On choisit un sport, puis ses séances. Tous ont la même tuile, le même écran, le même menu, et sont classés par ordre alphabétique. Permis, exercices, cours et niveau sont dans Musculation ; les autres sports ont Records. La couleur d'un thème de musculation n'apparaît que dans la séance. L'app s'affiche « Carnet EPS ».
 Écarté : Un onglet Muscu à côté des autres sports ; Une liste où toutes les séances se mélangent
+
+## 2026-12-22 — Un seul serveur, sur un PC ou chez Cloudflare
+Pourquoi : La personne veut une app utilisable. `src/carnet.mjs` tient comptes, droits et données ; deux petits fichiers le font tourner sur SQLite de Node ou dans un Durable Object placé dans l'Union européenne. Les mêmes tests de sécurité passent sur les deux.
+Écarté : Deux serveurs différents ; Un service de base de données à part
+
+## 2026-12-22 — Compte prof par e-mail et mot de passe, sur invitation
+Pourquoi : Personne ne peut s'inscrire seul. Aucun e-mail n'est envoyé : un code de secours, affiché une fois, remplace « mot de passe oublié ». Les collègues invités partagent le même espace.
+Écarté : Inscription ouverte ; Compte Google ou Microsoft, à revoir si l'établissement le demande
+
+## 2026-12-22 — Un élève n'envoie que des saisies prévues
+Pourquoi : Le serveur refuse toute valeur qu'un écran d'élève ne peut pas produire, et n'envoie à un élève que ce qui le concerne. Retirer un élève efface tout ce qui est à lui.

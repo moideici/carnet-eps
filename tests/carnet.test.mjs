@@ -1,17 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-process.env.CARNET_DONNEES = fs.mkdtempSync(path.join(os.tmpdir(), 'carnet-'));
-const { C, lire, modifier } = await import('../src/magasin.mjs');
-const { appeler } = await import('../src/mcp.mjs');
-const src = n => fileURLToPath(new URL(`../src/${n}`, import.meta.url));
+import { C, nouveau, semer } from './aide.mjs';
+const { appeler, repondre } = await import('../src/mcp.mjs');
+const { carnet } = nouveau(), { espace, contexte } = await semer(carnet), lire = () => carnet.etat(espace), modifier = contexte.modifier; repondre({ method: 'ping' }, contexte);
 const tour = (n, ex) => Object.fromEntries([...Array(n).keys()].flatMap(l => ex.map(e => [`${l}-${e}`, 'ok'])));
 const s = id => lire().seances.find(x => x.id === id);
-test.after(() => fs.rmSync(process.env.CARNET_DONNEES, { recursive: true, force: true }));
 
 test('AMRAP : comme AP49, points + bonus × coefficient', () => {
   const r = C.pointsCircuit(s('s4'), { niveau: 1, cases: { ...tour(7, [0, 1, 2, 3]), '7-0': 'pos' } });
@@ -131,41 +124,16 @@ test('tous les sports à égalité : ordre alphabétique, exemples variés, reco
   assert.deepEqual(C.records(f, 'k', 'x', 'saut').map(r => r.texte), ['3,6 m']); assert.equal(C.records(f, 'k', 'y', 'saut')[0].texte, '');
 });
 test('MCP : images, variantes et écran du prof', () => {
-  const f = path.join(process.env.CARNET_DONNEES, 'essai.txt'), png = path.join(process.env.CARNET_DONNEES, 'a.png'); fs.writeFileSync(f, '<svg onload=alert(1)>'.repeat(3)); fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
-  assert.throws(() => appeler('add_image', { path: f }), /webp, jpg ou png/); assert.throws(() => appeler('add_image', { path: f + 'x' }), /ENOENT/);
-  const { image } = appeler('add_image', { path: png }); assert.match(image, /^u-[a-z0-9]+\.png$/);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  assert.match(appeler('add_image', {}).command, /curl .*depot/); assert.throws(() => carnet.rangerImage(espace, Buffer.from('<svg onload=alert(1)>'.repeat(3))), /webp, jpg ou png/);
+  const image = carnet.rangerImage(espace, png); assert.match(image, /^u-[a-z0-9]+\.png$/);
   appeler('set_image', { target: 'exercise', id: 'c9', image }); assert.equal(lire().exercices.find(x => x.id === 'c9').img, image); appeler('set_image', { target: 'event', id: 's12', eventId: 'l1', image: 'm1' }); appeler('set_image', { target: 'design', id: 'nuit', image }); assert.equal(lire().designs.find(x => x.id === 'nuit').image, image);
   assert.throws(() => appeler('set_image', { target: 'session', id: 's12', image: '../x' }), /Unknown image/); appeler('set_image', { target: 'exercise', id: 'c9', image: '' }); assert.equal(lire().exercices.find(x => x.id === 'c9').img, '');
   appeler('update_design', { id: 'piste', accueil: 'parcours', modules: { cours: false } }); assert.throws(() => appeler('update_design', { id: 'piste', accueil: 'zzz' }), /accueil/); assert.equal(lire().designs.find(x => x.id === 'piste').accueil, 'parcours');
   assert.equal(appeler('update_interface', { eleves: 'tableau', designId: 'nuit' }).eleves, 'tableau'); assert.throws(() => appeler('update_interface', { tri: 'x' }), /tri must/); appeler('update_interface', { designId: '', eleves: 'tuiles' });
 });
-test('MCP en vrai (stdio) et deux programmes qui écrivent en même temps', async () => {
-  const avant = lire().seances.length;
-  const lancer = () => new Promise((ok, non) => {
-    const p = spawn(process.execPath, [src('mcp.mjs')]), n = 15; let t = '';
-    p.stdout.on('data', d => { t += d; }); p.on('error', non); p.on('close', () => ok(t.trim().split('\n').map(JSON.parse)));
-    p.stdin.write('{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}\n{"jsonrpc":"2.0","method":"notifications/initialized"}\n{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n');
-    for (let i = 0; i < n; i++) p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: i + 2, method: 'tools/call', params: { name: 'create_session', arguments: { type: 'circuit', titre: `T${i}`, libre: true } } }) + '\n');
-    p.stdin.end();
-  });
-  const [a, b] = await Promise.all([lancer(), lancer()]);
-  assert.equal(a[0].result.serverInfo.name, 'carnet-muscu'); assert.equal(a[1].result.tools.length, 29); assert.equal(a.length, 17); assert.ok(![...a, ...b].some(x => x.error || x.result.isError));
-  assert.equal(lire().seances.length, avant + 30);
+test('MCP : liste des outils et erreurs lisibles', () => {
+  assert.equal(repondre({ method: 'initialize' }, contexte).serverInfo.name, 'carnet-eps'); assert.equal(repondre({ method: 'tools/list' }, contexte).tools.length, 29);
+  assert.ok(repondre({ method: 'tools/call', params: { name: 'zzz' } }, contexte).isError); assert.throws(() => repondre({ method: 'zzz' }, contexte), /not found/);
 });
-test('serveur : enregistre, prévient, refuse les autres sites', async () => {
-  const p = spawn(process.execPath, [src('serveur.mjs')], { env: { ...process.env, PORT: '0' } });
-  try {
-    const url = await new Promise(ok => p.stdout.on('data', d => ok(String(d).match(/http:\S+/)[0])));
-    const flux = (await fetch(url + '/api/flux')).body.getReader(); await flux.read();
-    const post = (corps, h = {}) => fetch(url + '/api/poser', { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(corps) });
-    assert.equal((await post({ chemin: ['carnets', 'c1-1/s4', 'cases', '9-0'], valeur: 'ok' })).status, 200);
-    assert.equal(lire().carnets['c1-1/s4'].cases['9-0'], 'ok'); await flux.read();
-    appeler('create_session', { type: 'circuit', titre: 'Signal', libre: true });
-    assert.match(Buffer.from((await flux.read()).value).toString(), /version/); await flux.cancel();
-    assert.equal((await post({ chemin: ['version'], valeur: 1 })).status, 400);
-    assert.equal((await fetch(url + '/api/image', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: Buffer.from('<svg>'.repeat(9)).toString('base64') }) })).status, 400); assert.equal((await fetch(url + '/perso/..%2fetat.json')).status, 404);
-    assert.equal((await post({}, { origin: 'http://ailleurs.example' })).status, 403);
-    assert.equal((await fetch(url + '/..%2f..%2f..%2fpackage.json')).status, 404);
-    assert.match(await (await fetch(url)).text(), /Carnet EPS/);
-  } finally { p.kill(); }
-});
+test('la base redonne exactement ce qui a été écrit', () => { const a = structuredClone(lire()); carnet.etats.clear(); const b = structuredClone(lire()); delete a.acces; delete b.acces; assert.deepEqual(b, a); });
