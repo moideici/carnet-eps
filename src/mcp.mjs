@@ -74,8 +74,8 @@ export const OUTILS = {
     run: () => { const e = lire(); return {
       access: { sessions: e.ia.seances, publish: e.ia.publier, classes: e.ia.classes, designs: e.ia.design, studentNames: e.ia.eleves },
       schools: e.etablissements.map(x => ({ id: x.id, nom: x.nom, classes: e.classes.filter(c => c.etab === x.id).map(c => ({ id: c.id, nom: c.nom, students: c.eleves.length, design: c.design })) })),
-      sessions: e.seances.map(s => ({ id: s.id, type: s.type, titre: s.titre, etat: s.etat, auteur: s.auteur, classes: s.classes, detail: s.type === 'sport' ? s.sport : s.type === 'classique' ? s.theme : s.format })),
-      designs: e.designs.map(d => ({ id: d.id, nom: d.nom })), themes: C.THEMES, zones: C.ZONES, families: C.FAMILLES, formats: C.FORMATS, sports: C.sportsDe(e), sportIcons: Object.keys(C.SPORTS), measures: C.MESURES,
+      sessions: e.seances.map(s => ({ id: s.id, sport: C.sportDe(s), type: s.type, titre: s.titre, etat: s.etat, auteur: s.auteur, classes: s.classes, detail: s.type === 'sport' ? s.epreuves.map(x => x.nom).join(', ') : s.type === 'classique' ? s.theme : s.format })),
+      designs: e.designs.map(d => ({ id: d.id, nom: d.nom })), themes: C.THEMES, zones: C.ZONES, families: C.FAMILLES, formats: C.FORMATS, sports: C.tousSports(e), sportIcons: Object.keys(C.SPORTS), measures: C.MESURES,
       scoring: 'Each successful cell gives "pts". A complete round adds 10 bonus points (for emom, only with 15/20 s of rest). "coefSur" says what the level coefficient multiplies: the bonus, the total, or nothing.' }; } },
   list_exercises: { description: 'Exercise library: id, name, zone, muscles. Module "classique" = weight machines, "circuit" = bodyweight and light equipment.', readOnly: true,
     inputSchema: objet({ module: S('Library', { enum: ['classique', 'circuit'] }), zone: S('Zone or family from get_overview'), query: S('Text in the name or muscles') }, ['module']),
@@ -97,7 +97,7 @@ export const OUTILS = {
         return { id: s.id, titre: s.titre, type: s.type, mistakes: erreurs, feelings: ressentis, requestedChanges: modifications, students };
       }) };
     } },
-  create_session: { description: 'Create a session as a draft. type "classique" = 3 weight-machine stations with a theme; type "circuit" = AMRAP, EMOM or FOR TIME with 1 to 3 levels; type "sport" = any other sport (give "sport"; its usual events are filled in). Call get_overview and list_exercises first and use real ids. All text in French.',
+  create_session: { description: 'Create a session as a draft. type "sport" = any sport except strength training (give "sport"; its usual events are filled in). Strength training has two types: "classique" = 3 weight-machine stations with a theme; "circuit" = AMRAP, EMOM or FOR TIME with 1 to 3 levels. Call get_overview first, and list_exercises for strength training, and use real ids. All text in French.',
     inputSchema: objet({ type: S('Session type', { enum: ['classique', 'circuit', 'sport'] }), ...CHAMPS }, ['type', 'titre']),
     run: a => modifier(e => {
       permis(e, 'seances');
@@ -191,7 +191,7 @@ export function appeler(nom, args = {}) {
 export function repondre(m) {
   const { method, params = {} } = m;
   if (method === 'initialize') return { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'carnet-muscu', version: '0.1.0' },
-    instructions: 'Carnet muscu: PE booklets for school classes, strength training and other sports (students are minors). You can manage schools, classes, sports, sessions, exercises, images, designs and the teacher\'s own screen; the teacher can turn off each access. Flow: get_overview first, list_exercises for strength training, optionally get_class_results, then create_session. New sessions are drafts: publish only when the teacher asks. Marks and student access codes stay with the teacher. Keep loads and volumes inside the theme ranges. Write student-facing text in short, simple French.' };
+    instructions: 'Carnet EPS: PE booklets for school classes, for every sport (students are minors). Strength training ("muscu") is one sport among the others: do not favour it. You can manage schools, classes, sports, sessions, exercises, images, designs and the teacher\'s own screen; the teacher can turn off each access. Flow: get_overview first, list_exercises for strength training, optionally get_class_results, then create_session. New sessions are drafts: publish only when the teacher asks. Marks and student access codes stay with the teacher. Keep loads and volumes inside the theme ranges. Write student-facing text in short, simple French.' };
   if (method === 'ping') return {};
   if (method === 'tools/list') return { tools: Object.entries(OUTILS).map(([name, o]) => ({ name, description: o.description, inputSchema: o.inputSchema, annotations: { readOnlyHint: !!o.readOnly, destructiveHint: !!o.destructive, openWorldHint: false } })) };
   if (method === 'tools/call') { try { return { content: [{ type: 'text', text: JSON.stringify(appeler(params.name, params.arguments || {})) }] }; } catch (e) { return { content: [{ type: 'text', text: e.message }], isError: true }; } }

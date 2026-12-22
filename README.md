@@ -1,5 +1,5 @@
-# Carnet muscu
-Remplace les carnets de musculation Excel d'EPS : établissements, classes, séances, permis, évaluation, et un MCP pour les IA.
+# Carnet EPS
+Remplace les carnets Excel d'EPS, pour tous les sports : établissements, classes, séances, résultats, et un MCP pour les IA. Le dossier et le MCP gardent le nom `carnet-muscu`.
 
 ## Voir la maquette
 - Seule : ouvrir `design/maquettes/2026-12-21-application/A.html`. Les données restent dans le navigateur.

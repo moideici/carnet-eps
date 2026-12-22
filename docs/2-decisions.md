@@ -41,3 +41,7 @@ Essai : « Pompes sur les genoux » générée avec ChatGPT. Gemini a échoué. 
 ## 2026-12-22 — Le carnet se compose par classe
 Pourquoi : La personne veut une interface bien plus modulable. Un design règle couleurs, police, dispositions, formes et parties affichées, avec un vrai écran d'élève en aperçu. Des couleurs illisibles ne s'enregistrent pas. Le prof choisit aussi l'affichage de son écran.
 Écarté : Un réglage par élève
+
+## 2026-12-22 — La musculation est un sport parmi les autres
+Pourquoi : Demandé par la personne. On choisit un sport, puis ses séances. Tous ont la même tuile, le même écran, le même menu, et sont classés par ordre alphabétique. Permis, exercices, cours et niveau sont dans Musculation ; les autres sports ont Records. La couleur d'un thème de musculation n'apparaît que dans la séance. L'app s'affiche « Carnet EPS ».
+Écarté : Un onglet Muscu à côté des autres sports ; Une liste où toutes les séances se mélangent

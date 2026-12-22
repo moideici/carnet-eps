@@ -56,4 +56,4 @@ let attente;
 fs.watch(DOSSIER, () => { clearTimeout(attente); attente = setTimeout(() => { try { const v = lire().version; if (v !== connue) prevenir(v); } catch { /* fichier en cours d'écriture : un autre signal suit */ } }, 60); });
 const ouvrir = port => { if (process.argv.includes('--ouvrir')) spawn('cmd', ['/c', 'start', '', `http://localhost:${port}`], { stdio: 'ignore' }); };
 serveur.on('error', e => { if (e.code !== 'EADDRINUSE') throw e; console.log(`Déjà ouvert : http://localhost:${PORT}`); ouvrir(PORT); setTimeout(() => process.exit(), 1000); });
-serveur.listen(PORT, '127.0.0.1', () => { console.log(`Carnet muscu : http://localhost:${serveur.address().port}`); ouvrir(serveur.address().port); });
+serveur.listen(PORT, '127.0.0.1', () => { console.log(`Carnet EPS : http://localhost:${serveur.address().port}`); ouvrir(serveur.address().port); });

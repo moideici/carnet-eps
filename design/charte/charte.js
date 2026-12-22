@@ -1,7 +1,7 @@
 // Les valeurs de la charte de ce projet. Une valeur absente s'affiche « À remplir » à sa place.
 // Exemple complet : pc-steward/references/charte/charte.js
 window.CHARTE = {
-  "nom": "Carnet muscu",
+  "nom": "Carnet EPS",
   "sigle": "C",
   "couleurs": {
     "principale": "#0B4FD8",

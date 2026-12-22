@@ -111,6 +111,18 @@ const SPORTS = {
 };
 /** Les sports fournis, plus ceux ajoutés par le prof ou l'IA. */
 const sportsDe = e => ({ ...SPORTS, ...(e.sports || {}) });
+/** Tous les sports, musculation comprise, par ordre alphabétique. */
+const tousSports = e => Object.fromEntries(Object.entries({ muscu: { nom: 'Musculation', icone: 'muscu' }, ...sportsDe(e) }).sort(([k, a], [l, b]) => (k === 'autre') - (l === 'autre') || a.nom.localeCompare(b.nom, 'fr')));
+const sportDe = s => s.type === 'sport' ? s.sport : 'muscu';
+/** Le meilleur de chaque épreuve d'un sport, toutes séances de la classe confondues. */
+function records(e, classe, eleve, sport) {
+  const r = new Map();
+  for (const s of seancesDe(e, classe, 'sport')) if (s.sport === sport) for (const x of s.epreuves) {
+    const k = `${x.nom.trim().toLowerCase()}/${x.mesure}`, o = r.get(k) || r.set(k, { nom: x.nom, mesure: x.mesure, l: [] }).get(k), l = essaisDe(x, e.carnets[`${eleve}/${s.id}`]).filter(v => v != null);
+    if (x.mesure === 'nombre') { if (l.length) o.l.push(l.reduce((a, b) => a + b, 0)); } else o.l.push(...l);
+  }
+  return [...r.values()].map(({ nom, mesure, l }) => { const bons = l.filter(v => v > 0); return { nom, mesure, texte: !l.length ? '' : MESURES[mesure].mots ? `${bons.length}/${l.length}` : ecrireMesure(mesure, bons.length ? Math[mesure === 'temps' ? 'min' : 'max'](...bons) : 0) }; });
+}
 const verifierEpreuves = (l, er) => {
   if (!Array.isArray(l) || !l.length || l.length > 8) return void er.push('épreuves : de 1 à 8');
   l.forEach((x, i) => {
@@ -122,7 +134,7 @@ const verifierEpreuves = (l, er) => {
 function validerSport(e, cle, x) {
   const er = [], nom = String(x.nom || '').trim();
   if (!nom || nom.length > 30) er.push('nom : de 1 à 30 signes');
-  if (Object.entries(sportsDe(e)).some(([k, y]) => k !== cle && y.nom.toLowerCase() === nom.toLowerCase())) er.push('nom : ce sport existe déjà');
+  if (Object.entries(tousSports(e)).some(([k, y]) => k !== cle && y.nom.toLowerCase() === nom.toLowerCase())) er.push('nom : ce sport existe déjà');
   if (!Object.hasOwn(SPORTS, x.icone)) er.push(`icone : ${Object.keys(SPORTS).join(', ')}`);
   verifierEpreuves(Array.isArray(x.epreuves) ? x.epreuves.map(([nom, mesure, essais]) => ({ nom, mesure, essais })) : null, er);
   return er;
@@ -204,12 +216,14 @@ const surCouleur = h => contraste(h, '#FFFFFF') >= contraste(h, '#15222E') ? '#F
 const MOTIFS = ['uni', 'mouchete', 'rayures', 'grille', 'points', 'vagues', 'diagonales', 'damier'];
 /** Variantes d'un carnet. La première de chaque liste vaut quand rien n'est choisi. */
 const OPTIONS = {
-  accueil: ['Accueil', { vedette: 'Vedette', liste: 'Liste', grille: 'Grille', parcours: 'Parcours' }], menu: ['Menu', { bas: 'En bas', haut: 'En haut' }], entete: ['En-tête', { plein: 'Plein', court: 'Court', clair: 'Clair' }],
-  progression: ['Progression', { haltere: 'Haltère', barre: 'Barre', anneau: 'Anneau', points: 'Points' }], series: ['Séries', { ronds: 'Ronds', carres: 'Carrés', barres: 'Barres' }], densite: ['Espace', { aere: 'Aéré', compact: 'Compact' }],
+  accueil: ['Liste des séances', { vedette: 'Vedette', liste: 'Liste', grille: 'Grille', parcours: 'Parcours' }], menu: ['Menu', { bas: 'En bas', haut: 'En haut' }], entete: ['En-tête', { plein: 'Plein', court: 'Court', clair: 'Clair' }],
+  progression: ['Progression', { barre: 'Barre', haltere: 'Haltère', anneau: 'Anneau', points: 'Points' }], series: ['Séries', { ronds: 'Ronds', carres: 'Carrés', barres: 'Barres' }], densite: ['Espace', { aere: 'Aéré', compact: 'Compact' }],
   police: ['Police', { archivo: 'Sport', fredoka: 'Ronde', atkinson: 'Très lisible', slab: 'Classique' }], casse: ['Titres', { normal: 'Normaux', majuscules: 'Majuscules' }], taille: ['Taille', { normal: 'Normale', grand: 'Grande', geant: 'Très grande' }],
   cartes: ['Cartes', { pleines: 'Pleines', contour: 'Contour', ombre: 'Ombre' }], boutons: ['Boutons', { pleins: 'Pleins', contour: 'Contour', relief: 'Relief' }],
 };
-const MODULES = { binome: 'Binôme', points: 'Points et paliers', ressentis: 'Ressentis', repos: 'Chrono de repos', images: 'Images', permis: 'Permis', exos: 'Exercices', cours: 'Cours', niveau: 'Niveau' };
+const MODULES = { binome: 'Binôme', ressentis: 'Ressentis', images: 'Images', records: 'Records', permis: 'Permis', exos: 'Exercices', cours: 'Cours', niveau: 'Niveau', points: 'Points et paliers', repos: 'Chrono de repos' };
+/** Parties propres à la musculation. */
+const MODULES_MUSCU = ['permis', 'exos', 'cours', 'niveau', 'points', 'repos'];
 const PALETTES = [['#0B4FD8', '#FFFFFF', '#F0F3F6', '#15222E', '#FFC21A'], ['#A93A22', '#F3EFEC', '#FFFFFF', '#2B1A15', '#F2C9B8'], ['#0F6B57', '#E9F0EC', '#FFFFFF', '#10261F', '#F4A93B'], ['#6A2C91', '#FFFFFF', '#F4EFF7', '#261433', '#FFD23F'], ['#B3185A', '#FFFFFF', '#F9EFF3', '#33101F', '#7BD8C5'],
   ['#1F2A37', '#FFFFFF', '#EEF0F2', '#1F2A37', '#FF8A3D'], ['#006D8F', '#EDF6F9', '#FFFFFF', '#0B2A35', '#FF9F6B'], ['#7FB2FF', '#101820', '#1B2632', '#EAF0F5', '#FFC21A'], ['#7BE0A3', '#0E1A14', '#182A20', '#E8F5EC', '#FFD166'], ['#FFB35C', '#1C1410', '#2B201A', '#F8EDE4', '#7FD6E8']]
   .map(([principale, fond, surface, texte, accent]) => ({ principale, fond, surface, texte, accent }));
@@ -308,7 +322,7 @@ const COURS = {
   concret: ['Développer une motricité spécifique : posture, amplitude, rythme, symétrie', 'Se connaître, faire des choix', 'Reconnaître et interpréter ses sensations', 'Utiliser un téléphone ou une tablette pour analyser sa prestation', 'Répéter et persévérer', 'Choisir, réaliser et réguler un projet', "Régler intensité, récupération, répétitions", 'Être organisateur et coach'],
 };
 const DESIGNS = [
-  { id: 'disques', nom: 'Disques', auteur: 'prof', couleurs: { principale: '#0B4FD8', fond: '#FFFFFF', surface: '#F0F3F6', texte: '#15222E', accent: '#FFC21A' }, rayon: 14, largeur: 118, motif: 'mouchete' },
+  { id: 'disques', nom: 'Terrain', auteur: 'prof', couleurs: { principale: '#0B4FD8', fond: '#FFFFFF', surface: '#F0F3F6', texte: '#15222E', accent: '#FFC21A' }, rayon: 14, largeur: 118, motif: 'mouchete' },
   { id: 'piste', nom: 'Piste', auteur: 'prof', couleurs: { principale: '#A93A22', fond: '#F3EFEC', surface: '#FFFFFF', texte: '#2B1A15', accent: '#F2C9B8' }, rayon: 2, largeur: 100, motif: 'rayures' },
   { id: 'tatami', nom: 'Tatami', auteur: 'prof', couleurs: { principale: '#0F6B57', fond: '#E9F0EC', surface: '#FFFFFF', texte: '#10261F', accent: '#F4A93B' }, rayon: 0, largeur: 80, motif: 'grille' },
   { id: 'nuit', nom: 'Nuit', auteur: 'prof', couleurs: { principale: '#7FB2FF', fond: '#101820', surface: '#1B2632', texte: '#EAF0F5', accent: '#FFC21A' }, rayon: 16, largeur: 110, motif: 'uni' },
@@ -368,8 +382,29 @@ function depart(catalogue) {
   });
   return completer(e);
 }
-/** Données d'exemple des autres sports et codes de classe, ajoutés une seule fois, aussi à un état enregistré avant leur arrivée. */
+/** Séances d'exemple de tous les sports, ajoutées une seule fois. */
 function completer(e) {
+  completerBase(e); if (e.egal) return e; e.egal = 1;
+  const d = e.designs.find(d => d.id === 'disques'); if (d?.nom === 'Disques') d.nom = 'Terrain';
+  if (!e.classes.some(c => c.id === 'c1') || !e.seances.some(s => s.id === 's12')) return e;
+  const VAL = { temps: (i, n) => arrondi((n.includes('500') ? 105 : n.includes('30') ? 5.2 : n.includes('25') ? 24 : 9) + i % 6 * (n.includes('500') ? 4 : .4)), distance: i => arrondi(3 + i % 7 * .35), nombre: i => 2 + i % 6, reussi: i => i % 3 ? 1 : 0, match: i => i % 2 };
+  for (const [id, sport, titre, classes, epreuves] of [
+    ['s16', 'demifond', '4 fois 500 m', ['c1', 'c3']], ['s17', 'escalade', 'Premières voies', ['c1', 'c2']], ['s18', 'natation', 'Crawl', ['c2', 'c3']], ['s19', 'raquette', 'Tennis de table', ['c1', 'c3']],
+    ['s20', 'collectif', 'Handball', ['c1', 'c2']], ['s21', 'course', 'Départs', ['c1', 'c4'], [['30 m', 'temps', 3]]], ['s22', 'saut', 'Triple bond', ['c3', 'c1'], [['Triple bond', 'distance', 3]]], ['s23', 'raquette', 'Tournoi', ['c1', 'c4'], [['Match', 'match', 5]]]]) {
+    const s = { ...uneSeance('sport', sport), id, titre, etat: 'publiee', classes: classes.filter(c => e.classes.some(x => x.id === c)) }; if (epreuves) s.epreuves = epreuves.map(x => uneEpreuve(...x));
+    s.epreuves = s.epreuves.map((x, i) => ({ ...x, id: `l${i + 1}` })); e.seances.push(s);
+    if (['s21', 's23'].includes(id)) continue;
+    for (const c of e.classes.filter(c => s.classes.includes(c.id))) c.eleves.forEach((x, i) => {
+      if ((i + id.charCodeAt(2)) % 4 === 0) return; const tout = i % 3 !== 1, mesures = {};
+      s.epreuves.forEach(y => { for (let n = 0; n < (tout ? y.essais : 1); n++) mesures[`${y.id}-${n}`] = VAL[y.mesure](i * 3 + n * 2 + y.id.charCodeAt(1), y.nom); });
+      e.carnets[`${x.id}/${id}`] = { mesures, ...(tout ? { ressenti: i % 4 } : {}) };
+    });
+  }
+  e.classes.find(c => c.id === 'c1').eleves.forEach((x, i) => { if (i % 4) e.carnets[`${x.id}/s12`] ??= { mesures: Object.fromEntries([0, 1, 2].slice(0, 1 + i % 3).map(n => [`l1-${n}`, VAL.temps(i + n, '50')])), ...(i % 3 === 2 ? { ressenti: i % 4 } : {}) }; });
+  return e;
+}
+/** Données d'exemple des autres sports et codes de classe, ajoutés une seule fois, aussi à un état enregistré avant leur arrivée. */
+function completerBase(e) {
   e.ia = { classes: true, publier: true, ...e.ia }; e.sports ??= {};
   if (!e.images) { e.images = {}; const x = e.exercices.find(x => x.id === 'c9'); if (x && !x.img) x.img = 'c9'; }
   e.prof ??= {};
@@ -424,5 +459,5 @@ function poser(e, chemin, valeur) {
 globalThis.CARNET = { THEMES, CRITERES, CRITERES_PERMIS, ZONES, FAMILLES, RESSENTIS, MODIFS, NOREP, RECUPS, FORMATS, PALIERS, BERGER, EVALS, MOTIFS,
   chargeMax, chargeDeTravail, permisValide, pointsCircuit, palier, avancement, seancesDe, classeDe, pointsEleve, suggestion, note, contraste, surCouleur,
   validerSeance, validerDesign, uneSeance, depart, poser, id, nouveauCode, eleveDuCode, binomeDe, coachValide, seancesCoachees,
-  OPTIONS, MODULES, PALETTES, PROF, choixDe, moduleDe, choixProf, rang, sportsDe, validerSport, MESURES, SPORTS, RESSENTI_SPORT, essaisDe, lireMesure, secondes, ecrireMesure, resultat, uneEpreuve, nouveauCodeClasse, classeDuCode, completer };
+  OPTIONS, MODULES, PALETTES, PROF, choixDe, moduleDe, choixProf, rang, sportsDe, tousSports, sportDe, records, MODULES_MUSCU, validerSport, MESURES, SPORTS, RESSENTI_SPORT, essaisDe, lireMesure, secondes, ecrireMesure, resultat, uneEpreuve, nouveauCodeClasse, classeDuCode, completer };
 })();

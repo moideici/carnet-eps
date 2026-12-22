@@ -67,7 +67,7 @@ function dire(t) { const d = $('#dit'); d.textContent = t; d.classList.add('la')
 
 /* ---------- briques ---------- */
 const TR = {
-  classes: '<path d="M4 20c0-3 2-5 5-5s5 2 5 5M9 11a3 3 0 100-6 3 3 0 000 6zM16 11a2.500 2.500 0 100-5M17 15c2 .4 3.500 2 3.500 5"/>', seances: '<path d="M2 12h3M19 12h3M5 8v8M8 5v14M16 5v14M19 8v8M8 12h8"/>',
+  classes: '<path d="M4 20c0-3 2-5 5-5s5 2 5 5M9 11a3 3 0 100-6 3 3 0 000 6zM16 11a2.500 2.500 0 100-5M17 15c2 .4 3.500 2 3.500 5"/>', seances: '<path d="M6 5h12v16H6zM9 3h6v4H9zM9 12h6M9 16h6"/>', muscu: '<path d="M2 12h3M19 12h3M5 8v8M8 5v14M16 5v14M19 8v8M8 12h8"/>', sports: '<path d="M8 4h8v6a4 4 0 01-8 0zM8 6H4c0 3 1.500 5 4 5M16 6h4c0 3-1.500 5-4 5M12 14v5M8 20h8"/>', records: '<path d="M8 4h8v6a4 4 0 01-8 0zM8 6H4c0 3 1.500 5 4 5M16 6h4c0 3-1.500 5-4 5M12 14v5M8 20h8"/>',
   exos: '<path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v5H4zM13 14h7v5h-7z"/>', cours: '<path d="M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/>',
   ia: '<path d="M8 3v5M16 3v5M5 8h14v4a7 7 0 01-14 0zM12 19v3"/>', designs: '<path d="M4 20l1-4L16 5l3 3L8 19zM13 8l3 3"/>', plus: '<path d="M12 5v14M5 12h14"/>', retour: '<path d="M14 6l-6 6 6 6"/>', ok: '<path d="M5 12l5 5 9-10"/>',
   suppr: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', copie: '<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>', regler: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>', c0: '<path d="M12 6a2 2 0 100-4 2 2 0 000 4zM12 8v7M8 10h8M12 15l-3 7M12 15l3 7"/>', c1: '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>', c2: '<path d="M8 21h8L14 4h-4zM12 16l6-10"/>', c3: '<path d="M3 9h11a3 3 0 10-3-3M3 14h15a3 3 0 11-3 3M3 19h6"/>', c4: '<path d="M12 3v18M8 7L3 17h5zM16 7l5 10h-5z"/>', permis: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/>', note: '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>',
@@ -95,7 +95,7 @@ const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2
 const resteChrono = () => chrono.fin ? Math.max(0, Math.ceil((chrono.fin - Date.now()) / 1000)) : chrono.reste;
 /** Image fournie (img/), ajoutée sur le serveur (perso/) ou gardée dans le navigateur. */
 const srcImg = r => !r.startsWith('u-') ? `img/${r}.webp` : typeof E.images[r] === 'string' ? E.images[r] : `perso/${r}`;
-const vig = x => x?.img ? `<img class="vig" src="${esc(srcImg(x.img))}" alt="" loading="lazy">` : `<span class="vig">${ic('seances')}</span>`;
+const vig = x => x?.img ? `<img class="vig" src="${esc(srcImg(x.img))}" alt="" loading="lazy">` : `<span class="vig">${ic('muscu')}</span>`;
 const coulTheme = t => `--c:var(--${t})`;
 const exoDe = i => E.exercices.find(x => x.id === i);
 const seanceDe = i => E.seances.find(s => s.id === i);
@@ -105,13 +105,14 @@ const titre = s => s.titre || 'Sans titre';
 const min = s => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60}` : ''}`;
 /** Une barre : `faits` disques posés sur `n`, du centre vers l'extérieur. */
 function barre(faits, n, style = '') {
-  const v = U.role === 'prof' && !vueDesign ? 'haltere' : C.choixDe(designEleve(U.moi), 'progression'), pc = Math.round(faits / Math.max(1, n) * 100);
+  const v = U.role === 'prof' && !vueDesign ? 'barre' : C.choixDe(designEleve(U.moi), 'progression'), pc = Math.round(faits / Math.max(1, n) * 100);
   if (v !== 'haltere') return `<div class="barre p-${v}" style="${style};--n:${pc}%" role="img" aria-label="${faits} sur ${n}">${v === 'points' ? range(n).map(i => `<i class="${i < faits ? 'on' : ''}"></i>`).join('') : v === 'anneau' ? `<b class="num">${pc}<small>%</small></b>` : ''}</div>`;
   n = Math.max(2, n); const g = Math.ceil(n / 2), d = n - g, h = i => 40 - i * Math.min(4, 24 / Math.max(g, 1));
   const disque = (rang, i) => `<i class="${rang < faits ? 'on' : ''}" style="height:${h(i)}px"></i>`;
   return `<div class="barre" style="${style}" role="img" aria-label="${faits} sur ${n}">${range(g).map(i => disque(i * 2, i)).reverse().join('')}<u></u>${range(d).map(i => disque(i * 2 + 1, i)).join('')}</div>`;
 }
 const disques = (s, c) => { const n = s.type === 'sport' ? s.epreuves.reduce((t, x) => t + x.essais, 0) : s.type === 'classique' ? (c?.series || s.series) * 3 : (s.niveaux[c?.niveau ?? 0] || s.niveaux[0]).tours; return [Math.round(C.avancement(s, c) * n), n]; };
+/** La couleur du thème n'apparaît que dans la séance : dans les listes, tous les sports ont la même. */
 const coulSeance = (s, c) => s.type === 'classique' ? coulTheme(c?.theme || s.theme) : '--c:var(--p)';
 /** Design essayé dans l'éditeur, le temps de dessiner l'aperçu. */
 let vueDesign = null, atelier = null;
@@ -126,17 +127,21 @@ const apercu = d => `<div class="ap ${classesDesign(d)}" style="${esc(styleDesig
 /* ---------- morceaux ---------- */
 const jeu = cle => (U.j ??= {})[cle] ??= {};
 const pas = (chemin, v, mi, ma, st, t, u = '') => { const f = n => Math.min(ma, Math.max(mi, Math.round(n * 100) / 100)), k = esc(JSON.stringify(chemin)); return `<div class="pas"><span>${t}</span><div><button data-k="${k}-" aria-label="${t}, moins" ${act('poser', chemin, f(v - st))}>−</button><b class="num">${String(v).replace('.', ',')}<small>${u}</small></b><button data-k="${k}+" aria-label="${t}, plus" ${act('poser', chemin, f(v + st))}>+</button></div></div>`; };
-const image = (x, c = '') => `<span class="im ${c}">${x?.img ? `<img src="${esc(srcImg(x.img))}" alt="" loading="lazy">` : ic('seances')}</span>`;
+const image = (x, c = '') => `<span class="im ${c}">${x?.img ? `<img src="${esc(srcImg(x.img))}" alt="" loading="lazy">` : ic('muscu')}</span>`;
 /** Couleur et nom courts d'une séance. */
-const iconeDe = k => C.sportsDe(E)[k]?.icone || (Object.hasOwn(C.SPORTS, k) ? k : 'autre');
-const picto = s => `<span class="picto">${ic(iconeDe(s.sport))}</span>`;
+const iconeDe = k => k === 'muscu' ? k : C.sportsDe(E)[k]?.icone || (Object.hasOwn(C.SPORTS, k) ? k : 'autre');
+const picto = s => `<span class="picto">${ic(iconeDe(C.sportDe(s)))}</span>`;
 const couverture = s => `<div class="couv">${image(s)}</div>`;
-const sorte = s => s.type === 'sport' ? s.sport : s.type;
-const lesSortes = () => ({ classique: 'Machines', circuit: 'Circuits', ...Object.fromEntries(Object.entries(C.sportsDe(E)).map(([k, x]) => [k, x.nom])) });
-const aMuscu = classe => C.seancesDe(E, classe.id).some(s => s.type !== 'sport');
+const nomSport = k => C.tousSports(E)[k]?.nom || 'Sport';
+/** Les sports d'une classe : ceux qui ont une séance publiée. */
+const sportsClasse = classe => Object.keys(C.tousSports(E)).filter(k => C.seancesDe(E, classe.id).some(s => C.sportDe(s) === k));
+const aMuscu = classe => sportsClasse(classe).includes('muscu');
+const sportChoisi = c => { const l = sportsClasse(c); return l.includes(U.sportC) ? U.sportC : l[0]; };
+const rangSports = (l, k, f) => l.length ? `<div class="rsports defile">${l.map(x => `<button aria-pressed="${x === k}" ${f(x)}>${ic(iconeDe(x))}<b>${esc(nomSport(x))}</b></button>`).join('')}</div>` : '';
+const tuileSport = (k, href, texte, part) => `<a class="tsport" href="${href}">${ic(iconeDe(k))}<b>${esc(nomSport(k))}</b><span class="num">${texte}</span>${part == null ? '' : `<i style="--v:${part}%"></i>`}</a>`;
 /** Résultat court d'un élève, montré dans les listes. */
 const court = (s, c) => !c ? '' : s.type === 'sport' ? C.resultat(s.epreuves[0], c) : s.type === 'circuit' ? C.pointsCircuit(s, c).total + ' pts' : '';
-const famille = s => s.type === 'sport' ? C.sportsDe(E)[s.sport]?.nom || 'Sport' : s.type === 'classique' ? C.THEMES[s.theme].nom : C.FORMATS[s.format].nom;
+const famille = s => s.type === 'sport' ? esc(s.epreuves[0]?.nom || 'Épreuve') + (s.epreuves.length > 1 ? ` + ${s.epreuves.length - 1}` : '') : s.type === 'classique' ? C.THEMES[s.theme].nom : C.FORMATS[s.format].nom;
 const exosDe = s => s.type === 'sport' ? [] : (s.type === 'classique' ? s.ateliers : s.niveaux[0].exos).map(a => exoDe(a.exo)).filter(Boolean);
 const reglage = (s, c) => { const theme = c.theme || s.theme; return { ...C.THEMES[theme].defaut, ...(theme === s.theme ? { series: s.series, reps: s.reps, charge: s.charge, repos: s.repos } : {}), ...Object.fromEntries(['series', 'reps', 'charge', 'repos'].filter(k => c[k] != null).map(k => [k, c[k]])), theme }; };
 const serieFaite = (a, k) => (a?.series?.[k] || []).filter(x => x != null).length === 5;
@@ -146,7 +151,7 @@ const question = (t, mots, f, couleurs = true) => `<div class="question"><h2>${t
 const fait = (s, c) => { const [a, n] = disques(s, c); return a >= n; };
 
 /* ---------- pages prof ---------- */
-const NAV = [['classes', 'Classes'], ['seances', 'Séances'], ['exos', 'Muscu'], ['designs', 'Designs'], ['ia', 'IA']];
+const NAV = [['classes', 'Classes'], ['sports', 'Sports'], ['designs', 'Designs'], ['ia', 'IA']];
 function coque(page, dedans) {
   const attente = E.seances.filter(s => s.auteur === 'ia' && s.etat === 'brouillon').length;
   return `<header class="haut"><select aria-label="Établissement" data-u="etab">${opts([...E.etablissements.map(x => [x.id, x.nom]), ['+', '+ Établissement']], U.etab)}</select>
@@ -168,11 +173,13 @@ function ecranEleve(d, quoi) {
   const l = C.seancesDe(E, c.id), k = (e, s) => E.carnets[`${e.id}/${s.id}`];
   try {
     vueDesign = d; U.role = 'eleve'; U.moi = c.eleves[0].id; let dedans = moi('');
-    if (quoi === 'seance') { const s = l.find(s => s.type === 'classique' && !s.libre) || l.find(s => !fait(s, k(c.eleves[0], s))) || l[0]; dedans = moi('carnet', s.id); }
-    if (quoi === 'resultat') { const p = l.flatMap(s => c.eleves.map(e => [e, s])).sort((a, b) => C.avancement(b[1], k(...b)) - C.avancement(a[1], k(...a)))[0]; if (k(...p)) dedans = telephone('', recap(p[0].id, p[1], k(...p)), titre(p[1]), '#/moi'); }
+    if (quoi === 'sport') { const n = x => l.filter(s => C.sportDe(s) === x), un = sportsClasse(c).sort((a, b) => Math.min(3, n(b).length) - Math.min(3, n(a).length))[0]; dedans = moi('sport', un); }
+    if (quoi === 'seance') { const s = l.find(s => s.type === 'sport' && !fait(s, k(c.eleves[0], s))) || l.find(s => !fait(s, k(c.eleves[0], s))) || l[0]; dedans = moi('carnet', s.id); }
+    if (quoi === 'resultat') { const autres = l.filter(s => s.type === 'sport' && c.eleves.some(e => k(e, s))), p = (autres.length ? autres : l).flatMap(s => c.eleves.map(e => [e, s])).sort((a, b) => C.avancement(b[1], k(...b)) - C.avancement(a[1], k(...a)))[0]; if (k(...p)) dedans = telephone('', recap(p[0].id, p[1], k(...p)), titre(p[1]), '#/moi'); }
     return `<div class="ecran ${classesDesign(d)}" style="${esc(styleDesign(d))}" inert>${dedans}</div>`;
   } finally { vueDesign = null; Object.assign(U, avantU); }
 }
+const partsMuscu = ici => seg('aller', [['#/sport/muscu', 'Séances'], ['#/exos', 'Exercices'], ['#/cours', 'Cours']], ici);
 const P = {
   design(id) {
     if (atelier?.id !== id) { const d = E.designs.find(x => x.id === id); atelier = JSON.parse(JSON.stringify(d || { ...E.designs[0], id, nom: 'Nouveau', auteur: 'prof' })); }
@@ -184,52 +191,57 @@ const P = {
         <div class="option"><h3>Motif</h3><div class="motifs">${C.MOTIFS.map(m => `<button class="ap motif-${m}" aria-label="Motif ${m}" aria-pressed="${d.motif === m}" ${act('regler', 'motif', m)}><span class="h"></span></button>`).join('')}</div></div><button class="b" ${act('image', ['design'])}>${ic('image')}Image d'en-tête</button>`
       : o === 'texte' ? choix('police') + choix('casse') + choix('taille') + (C.choixDe(d, 'police') === 'archivo' ? glisse('largeur', 'Largeur des titres', 75, 125) : '')
       : o === 'pages' ? ['accueil', 'menu', 'entete', 'progression', 'series', 'densite'].map(choix).join('') : o === 'formes' ? glisse('rayon', 'Arrondi', 0, 24) + choix('cartes') + choix('boutons')
-      : Object.entries(C.MODULES).map(([k, t]) => `<button class="inter" role="switch" aria-checked="${C.moduleDe(d, k)}" ${act('module', k)}>${t}<i></i></button>`).join('');
+      : [['Tous les sports', k => !C.MODULES_MUSCU.includes(k)], ['Musculation', k => C.MODULES_MUSCU.includes(k)]].map(([t, f]) => `<div class="option"><h3>${t}</h3><div>${Object.entries(C.MODULES).filter(([k]) => f(k)).map(([k, n]) => `<button class="inter" role="switch" aria-checked="${C.moduleDe(d, k)}" ${act('module', k)}>${n}<i></i></button>`).join('')}</div></div>`).join('');
     return coque('designs', `<div class="tete"><a class="retour" href="#/designs" aria-label="Retour">${ic('retour')}</a><input class="titre gros" aria-label="Nom" maxlength="40" data-atelier="nom" value="${esc(d.nom)}"><button class="b" ${act('hasard')}>${ic('de')}Au hasard</button>${E.designs.some(x => x.id === id) && E.designs.length > 1 ? `<button class="b rond danger" aria-label="Supprimer le design" ${act('oterDesign', id)}>${ic('suppr')}</button>` : ''}<button class="b plein" data-garder ${er ? 'disabled' : ''} ${act('garder')}>Enregistrer</button></div>
       <div class="atelierd"><div>${seg('reglage', [['couleurs', 'Couleurs'], ['texte', 'Texte'], ['pages', 'Pages'], ['formes', 'Formes'], ['contenu', 'Contenu']], o)}<p class="avis" data-er>${esc(er)}</p><div class="options">${corps}</div></div>
-      <div class="cote">${seg('voirEcran', [['accueil', 'Accueil'], ['seance', 'Séance'], ['resultat', 'Résultat']], U.ecran || 'accueil', 'large')}<div data-ecran>${ecranEleve(d, U.ecran)}</div></div></div>`);
+      <div class="cote">${seg('voirEcran', [['accueil', 'Accueil'], ['sport', 'Sport'], ['seance', 'Séance'], ['resultat', 'Résultat']], U.ecran || 'accueil', 'large')}<div data-ecran>${ecranEleve(d, U.ecran)}</div></div></div>`);
   },
   classes() {
     const et = E.etablissements.find(x => x.id === U.etab), l = E.classes.filter(c => c.etab === U.etab);
     return coque('classes', tete(esc(et.nom), `${seg('ecran', Object.entries(C.PROF.classes).map(([k, t]) => [`classes:${k}`, t]), `classes:${C.choixProf(E, 'classes')}`)}<button class="b rond" aria-label="Modifier l'établissement" ${act('etab', et.id)}>${ic('edit')}</button><button class="b plein" ${act('classe')}>${ic('plus')}Classe</button>`) + (l.length ? `<div class="classes ${C.choixProf(E, 'classes')}">${l.map(c => {
-      const d = designDe(c), s = C.seancesDe(E, c.id), enCours = s.find(x => c.eleves.some(e => !fait(x, E.carnets[`${e.id}/${x.id}`]))), n = enCours ? c.eleves.filter(e => fait(enCours, E.carnets[`${e.id}/${enCours.id}`])).length : 0;
-      return `<a class="classe" href="#/classe/${c.id}" style="background:${d.couleurs.principale};color:${C.surCouleur(d.couleurs.principale)}"><b class="gros">${esc(c.nom)}</b><span>${c.eleves.length} élèves</span>${enCours ? `<div><span>${esc(titre(enCours))}</span><b class="num">${n}/${c.eleves.length}</b></div>` : ''}</a>`;
+      const d = designDe(c);
+      return `<a class="classe" href="#/classe/${c.id}" style="background:${d.couleurs.principale};color:${C.surCouleur(d.couleurs.principale)}"><b class="gros">${esc(c.nom)}</b><span>${c.eleves.length} élèves</span><div class="ics">${sportsClasse(c).map(k => `<span title="${esc(nomSport(k))}">${ic(iconeDe(k))}</span>`).join('')}</div></a>`;
     }).join('')}</div>` : vide('Aucune classe')));
   },
   classe(id) {
     const c = E.classes.find(x => x.id === id); if (!c) return P.classes();
     if (!c.code) ecrire(['classes', id, 'code'], C.nouveauCodeClasse(E));
-    const ss = C.seancesDe(E, id), muscu = aMuscu(c), o = muscu ? U.onglet : 'carnets', k = (e, s) => E.carnets[`${e.id}/${s.id}`];
+    const sport = sportChoisi(c), ss = C.seancesDe(E, id).filter(s => C.sportDe(s) === sport), parts = sport === 'muscu' ? [['carnets', 'Séances'], ['permis', 'Permis'], ['notes', 'Notes']] : [['carnets', 'Séances'], ['records', 'Records']], o = parts.some(p => p[0] === U.onglet) ? U.onglet : 'carnets', k = (e, s) => E.carnets[`${e.id}/${s.id}`];
     const tuile = (e, vers, v, plein, txt, coul) => `<a class="el ${plein ? 'plein' : ''}" href="${vers}" style="--v:${v}%;${coul}"><b>${esc(e.prenom)}</b><span class="num">${txt}</span></a>`;
     let t = '';
     if (!c.eleves.length) t = vide('Aucun élève');
     else if (o === 'carnets') {
       const s = ss.find(x => x.id === U.seance) || ss.find(x => c.eleves.some(e => !fait(x, k(e, x)))) || ss[0];
-      t = !s ? vide('Aucune séance') : `<div class="ruban">${ss.map(x => `<button aria-pressed="${x === s}" style="${coulSeance(x)}" ${act('voirSeance', x.id)}><small>${famille(x)}</small><b>${esc(titre(x))}</b></button>`).join('')}</div>
-      <div class="bilan" style="${coulSeance(s)}"><b class="gros num">${c.eleves.filter(e => fait(s, k(e, s))).length}<small>/${c.eleves.length}</small></b><span>ont fini</span><div class="vues"><select class="nu" aria-label="Trier" data-p="[&quot;prof&quot;,&quot;tri&quot;]" data-t="texte">${opts(Object.entries(C.PROF.tri), C.choixProf(E, 'tri'))}</select>${seg('ecran', Object.entries(C.PROF.eleves).map(([x, t]) => [`eleves:${x}`, t]), `eleves:${C.choixProf(E, 'eleves')}`)}</div></div>
-      ${C.choixProf(E, 'eleves') === 'tableau' ? `<div class="tablo defile"><table><thead><tr><th></th>${ss.map(x => `<th class="${x === s ? 'ici' : ''}" style="${coulSeance(x)}">${esc(titre(x))}</th>`).join('')}</tr></thead><tbody>${ranges(c.eleves, s).map(e => `<tr><th><a href="#/eleve/${e.id}">${esc(e.prenom)}</a></th>${ss.map(x => { const y = k(e, x), v = Math.round(C.avancement(x, y) * 100); return `<td style="${coulSeance(x, y)};--v:${v}%" class="num ${v >= 100 ? 'plein' : ''}"><a href="#/carnet/${e.id}/${x.id}" aria-label="${esc(e.prenom)}, ${esc(titre(x))}">${court(x, y) || (v ? v + ' %' : '·')}</a></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : ''}<div class="eleves ${C.choixProf(E, 'eleves')}">${C.choixProf(E, 'eleves') === 'tableau' ? '' : ranges(c.eleves, s).map(e => { const x = k(e, s), v = Math.round(C.avancement(s, x) * 100); return tuile(e, `#/carnet/${e.id}/${s.id}`, v, v >= 100, court(s, x) ? court(s, x) : v >= 100 ? ic('ok') : v ? v + ' %' : '', coulSeance(s, x)); }).join('')}</div>`;
+      t = !s ? vide('Aucune séance') : `<div class="ruban">${ss.map(x => `<button aria-pressed="${x === s}" style="--c:var(--p)" ${act('voirSeance', x.id)}><small>${famille(x)}</small><b>${esc(titre(x))}</b></button>`).join('')}</div>
+      <div class="bilan" style="--c:var(--p)"><b class="gros num">${c.eleves.filter(e => fait(s, k(e, s))).length}<small>/${c.eleves.length}</small></b><span>ont fini</span><div class="vues"><select class="nu" aria-label="Trier" data-p="[&quot;prof&quot;,&quot;tri&quot;]" data-t="texte">${opts(Object.entries(C.PROF.tri), C.choixProf(E, 'tri'))}</select>${seg('ecran', Object.entries(C.PROF.eleves).map(([x, t]) => [`eleves:${x}`, t]), `eleves:${C.choixProf(E, 'eleves')}`)}</div></div>
+      ${C.choixProf(E, 'eleves') === 'tableau' ? `<div class="tablo defile"><table><thead><tr><th></th>${ss.map(x => `<th class="${x === s ? 'ici' : ''}" style="--c:var(--p)">${esc(titre(x))}</th>`).join('')}</tr></thead><tbody>${ranges(c.eleves, s).map(e => `<tr><th><a href="#/eleve/${e.id}">${esc(e.prenom)}</a></th>${ss.map(x => { const y = k(e, x), v = Math.round(C.avancement(x, y) * 100); return `<td style="--c:var(--p);--v:${v}%" class="num ${v >= 100 ? 'plein' : ''}"><a href="#/carnet/${e.id}/${x.id}" aria-label="${esc(e.prenom)}, ${esc(titre(x))}">${court(x, y) || (v ? v + ' %' : '·')}</a></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : ''}<div class="eleves ${C.choixProf(E, 'eleves')}">${C.choixProf(E, 'eleves') === 'tableau' ? '' : ranges(c.eleves, s).map(e => { const x = k(e, s), v = Math.round(C.avancement(s, x) * 100); return tuile(e, `#/carnet/${e.id}/${s.id}`, v, v >= 100, court(s, x) ? court(s, x) : v >= 100 ? ic('ok') : v ? v + ' %' : '', '--c:var(--p)'); }).join('')}</div>`;
+    } else if (o === 'records') { const l = c.eleves.map(e => [e, C.records(E, id, e.id, sport)]); t = `<div class="tablo defile"><table><thead><tr><th></th>${l[0][1].map(r => `<th>${esc(r.nom)}</th>`).join('')}</tr></thead><tbody>${l.map(([e, r]) => `<tr><th><a href="#/eleve/${e.id}/records">${esc(e.prenom)}</a></th>${r.map(x => `<td class="num" style="--v:0%"><span>${x.texte || '·'}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     } else if (o === 'permis') t = `<div class="eleves">${c.eleves.map(e => { const l = Object.values(E.permis[e.id] || {}), n = l.filter(C.permisValide).length; return tuile(e, `#/eleve/${e.id}/permis`, l.length ? n / l.length * 100 : 0, l.length && n === l.length, l.length ? `${n}/${l.length}` : '', '--c:var(--ok)'); }).join('')}</div>`;
     else t = `<div class="eleves">${c.eleves.map(e => { const l = ['classique', 'circuit'].map(m => C.note(E, e.id, m)), n = l.reduce((a, b) => a + b.remplies, 0), tot = l[0].lignes + l[1].lignes; return tuile(e, `#/eleve/${e.id}/note`, n / tot * 100, n === tot, l.filter(x => x.remplies === x.lignes).map(x => x.sur20 + '/20').join(' · ') || (n ? 'en cours' : ''), '--c:var(--p)'); }).join('')}</div>`;
-    return coque('classes', tete(esc(c.nom), `${muscu ? seg('onglet', [['carnets', 'Séances'], ['permis', 'Permis'], ['notes', 'Notes']], o) : ''}<button class="b codeclasse num" aria-label="Code classe" ${act('codeClasse', id)}>${ic('cle')}${c.code}</button><button class="b plein" ${act('nouvelle', id)}>${ic('plus')}Séance</button><button class="b rond" aria-label="Ajouter des élèves" ${act('eleves', id)}>${ic('eleve')}</button><button class="b rond" aria-label="Modifier la classe" ${act('classe', id)}>${ic('edit')}</button>`, '#/classes') + t);
+    return coque('classes', tete(esc(c.nom), `<button class="b codeclasse num" aria-label="Code classe" ${act('codeClasse', id)}>${ic('cle')}${c.code}</button><button class="b plein" ${act('nouvelle', id)}>${ic('plus')}Séance</button><button class="b rond" aria-label="Ajouter des élèves" ${act('eleves', id)}>${ic('eleve')}</button><button class="b rond" aria-label="Modifier la classe" ${act('classe', id)}>${ic('edit')}</button>`, '#/classes') + (c.eleves.length && sport ? `${rangSports(sportsClasse(c), sport, x => act('sportClasse', x))}<div class="ligne">${seg('onglet', parts, o)}</div>` : '') + t);
   },
   eleve(id, onglet = 'seances', exo) {
     const x = eleveDe(id), c = C.classeDe(E, id); if (!x) return P.classes();
+    const vu = ['permis', 'note'].includes(onglet) && aMuscu(c) ? 'muscu' : sportChoisi(c), parts = vu === 'muscu' ? [['', 'Séances'], ['/permis', 'Permis'], ['/note', 'Notes']] : [['', 'Séances'], ['/records', 'Records']]; if (!parts.some(p => p[0] === '/' + onglet)) onglet = 'seances';
     if (exo && exoDe(exo) && onglet === 'permis') return coque('classes', tete(esc(x.prenom), '', `#/eleve/${id}/permis`) + `<div class="col">${unPermis(id, exo)}</div>`);
-    return coque('classes', tete(esc(x.prenom), `${aMuscu(c) ? seg('aller', [[`#/eleve/${id}`, 'Séances'], [`#/eleve/${id}/permis`, 'Permis'], [`#/eleve/${id}/note`, 'Notes']], `#/eleve/${id}${onglet === 'seances' ? '' : '/' + onglet}`) : ''}${E.acces[id] ? `<button class="b" ${act('oublier', id)}>${ic('cle')}Code oublié</button>` : ''}<button class="b rond danger" aria-label="Retirer l'élève" ${act('retirer', c.id, id)}>${ic('suppr')}</button>`, `#/classe/${c.id}`) + (onglet === 'permis' ? permis(id, `#/eleve/${id}/permis/`) : `<div class="col">${onglet === 'note' ? evaluation(id, true) : seancesEleve(id, `#/carnet/${id}/`)}</div>`));
+    return coque('classes', tete(esc(x.prenom), `${E.acces[id] ? `<button class="b" ${act('oublier', id)}>${ic('cle')}Code oublié</button>` : ''}<button class="b rond danger" aria-label="Retirer l'élève" ${act('retirer', c.id, id)}>${ic('suppr')}</button>`, `#/classe/${c.id}`) + (vu ? `${rangSports(sportsClasse(c), vu, k => act('sportEleve', id, k))}<div class="ligne">${seg('aller', parts.map(([k, t]) => [`#/eleve/${id}${k}`, t]), `#/eleve/${id}${onglet === 'seances' ? '' : '/' + onglet}`)}</div>` : '') + (onglet === 'permis' ? permis(id, `#/eleve/${id}/permis/`) : `<div class="col">${onglet === 'note' ? evaluation(id, true) : onglet === 'records' ? mesRecords(id, vu) : seancesEleve(id, `#/carnet/${id}/`, vu)}</div>`));
   },
   carnet(id, sid) {
     const x = eleveDe(id), s = seanceDe(sid); if (!x || !s) return P.classes();
     const cle = `${id}/${sid}`, c = E.carnets[cle], saisir = !c || jeu(cle).saisie;
     return coque('classes', tete(esc(x.prenom), c ? `<button class="b" ${act('jeu', cle, { saisie: !saisir })}>${ic(saisir ? 'ok' : 'edit')}${saisir ? 'Résumé' : 'Remplir'}</button>` : '', `#/classe/${C.classeDe(E, id).id}`) + `<div class="col">${saisir ? joueur(id, s) : recap(id, s, c)}</div>`);
   },
-  seances() {
-    const SORTES = lesSortes(), sortes = Object.keys(SORTES).filter(k => E.seances.some(s => sorte(s) === k)), l = E.seances.filter(s => !sortes.includes(U.sport) || sorte(s) === U.sport).sort((a, b) => (a.etat === 'publiee') - (b.etat === 'publiee'));
-    return coque('seances', tete('Séances', `<button class="b plein" ${act('nouvelle')}>${ic('plus')}Séance</button>`) + `<div class="choix ligne">${sortes.map(k => `<button aria-pressed="${U.sport === k}" ${act('sport', k)}>${SORTES[k]}</button>`).join('')}</div><div class="cartes">${l.map(s => { const x = exosDe(s).slice(0, 3); return `<a class="seance" href="#/seance/${s.id}" style="${coulSeance(s)}"><div class="mos">${s.img ? couverture(s) : s.type === 'sport' ? picto(s) : x.length ? x.map(y => image(y)).join('') : `<span class="libre">${ic('eleve')}Au choix</span>`}</div><div class="bas"><small>${famille(s)}${s.etat === 'brouillon' ? ` · Brouillon${s.auteur === 'ia' ? ' IA' : ''}` : ''}</small><b class="gros">${esc(titre(s))}</b></div></a>`; }).join('')}</div>`);
+  sports() { return coque('sports', tete('Sports', `<button class="b plein" ${act('unSport')}>${ic('plus')}Sport</button>`) + `<div class="tsports">${Object.keys(C.tousSports(E)).map(k => { const n = E.seances.filter(s => C.sportDe(s) === k).length; return tuileSport(k, `#/sport/${k}`, n ? `${n} séance${n > 1 ? 's' : ''}` : ''); }).join('')}</div>`); },
+  seances() { return P.sports(); },
+  sport(k) {
+    if (!Object.hasOwn(C.tousSports(E), k)) return P.sports();
+    const l = E.seances.filter(s => C.sportDe(s) === k).sort((a, b) => (a.etat === 'publiee') - (b.etat === 'publiee'));
+    return coque('sports', tete(esc(nomSport(k)), `${k === 'muscu' ? partsMuscu('#/sport/muscu') : ''}${E.sports[k] ? `<button class="b rond danger" aria-label="Retirer le sport" ${act('oterSport', k)}>${ic('suppr')}</button>` : ''}<button class="b plein" ${act('creerDans', k)}>${ic('plus')}Séance</button>`, '#/sports') + (l.length ? `<div class="cartes">${l.map(s => { const x = exosDe(s).slice(0, 3); return `<a class="seance" href="#/seance/${s.id}" style="--c:var(--p)"><div class="mos">${s.img ? couverture(s) : s.type === 'sport' ? picto(s) : x.length ? x.map(y => image(y)).join('') : `<span class="libre">${ic('eleve')}Au choix</span>`}</div><div class="bas"><small>${famille(s)}${s.etat === 'brouillon' ? ` · Brouillon${s.auteur === 'ia' ? ' IA' : ''}` : ''}</small><b class="gros">${esc(titre(s))}</b></div></a>`; }).join('')}</div>` : vide('Aucune séance')));
   },
   seance(id) {
-    const s = seanceDe(id); if (!s) return P.seances();
+    const s = seanceDe(id); if (!s) return P.sports();
     const v = C.validerSeance(E, s), p = (...k) => ['seances', id, ...k];
-    const haut = `<div class="tete"><a class="retour" href="#/seances" aria-label="Retour">${ic('retour')}</a><input class="titre gros" aria-label="Titre" placeholder="Titre" maxlength="80" data-p="${esc(JSON.stringify(p('titre')))}" data-t="texte" value="${esc(s.titre)}"><button class="b rond" aria-label="Image de la séance" ${act('image', ['seances', id])}>${ic('image')}</button><button class="b rond" aria-label="Dupliquer" ${act('dupliquer', id)}>${ic('copie')}</button><button class="b rond danger" aria-label="Supprimer la séance" ${act('supprimer', id)}>${ic('suppr')}</button><button class="b ${s.etat === 'publiee' ? '' : 'plein'}" ${act('publier', id)}>${s.etat === 'publiee' ? 'Dépublier' : 'Publier'}</button></div>
+    const haut = `<div class="tete"><a class="retour" href="#/sport/${C.sportDe(s)}" aria-label="Retour">${ic('retour')}</a><input class="titre gros" aria-label="Titre" placeholder="Titre" maxlength="80" data-p="${esc(JSON.stringify(p('titre')))}" data-t="texte" value="${esc(s.titre)}"><button class="b rond" aria-label="Image de la séance" ${act('image', ['seances', id])}>${ic('image')}</button><button class="b rond" aria-label="Dupliquer" ${act('dupliquer', id)}>${ic('copie')}</button><button class="b rond danger" aria-label="Supprimer la séance" ${act('supprimer', id)}>${ic('suppr')}</button><button class="b ${s.etat === 'publiee' ? '' : 'plein'}" ${act('publier', id)}>${s.etat === 'publiee' ? 'Dépublier' : 'Publier'}</button></div>
       <div class="rang ligne"><div class="choix">${E.classes.map(c => `<button aria-pressed="${s.classes.includes(c.id)}" ${act('affecter', id, c.id)}>${esc(c.nom)}</button>`).join('')}</div>${s.type === 'sport' ? '' : `<input class="nu but" aria-label="Objectif" placeholder="Objectif" data-p="${esc(JSON.stringify(p('objectif')))}" data-t="texte" value="${esc(s.objectif)}">`}</div>`;
     let corps;
     if (s.type === 'sport') corps = `<div class="epreuves">${s.epreuves.map((x, i) => `<section class="niveau">${x.img ? `<button aria-label="Changer l'image" ${act('image', ['seances', id, 'epreuves', x.id])}>${image(x)}</button>` : ''}<div class="rang"><input class="titre gros" aria-label="Épreuve ${i + 1}" placeholder="Épreuve" maxlength="40" data-p="${esc(JSON.stringify(p('epreuves', x.id, 'nom')))}" data-t="texte" value="${esc(x.nom)}"><button class="b rond" aria-label="Image de l'épreuve ${i + 1}" ${act('image', ['seances', id, 'epreuves', x.id])}>${ic('image')}</button>${s.epreuves.length > 1 ? `<button class="b rond danger" aria-label="Retirer ${esc(x.nom)}" ${act('retirerEpreuve', id, x.id)}>${ic('suppr')}</button>` : ''}</div><div class="choix clair">${Object.entries(C.MESURES).map(([k, m]) => `<button aria-pressed="${x.mesure === k}" ${act('changerMesure', id, x.id, k)}>${m.nom}</button>`).join('')}</div>${pas(p('epreuves', x.id, 'essais'), x.essais, 1, 12, 1, x.mesure === 'match' ? 'Matchs' : 'Essais')}</section>`).join('')}${s.epreuves.length < 8 ? `<button class="tuile trou" ${act('epreuve', id)}>${ic('plus')}<b>Épreuve</b></button>` : ''}</div>`;
@@ -240,16 +252,16 @@ const P = {
       <div class="pasx" style="--c:var(--p)">${pas(p('duree'), s.duree, 1, 60, 1, 'Durée', 'min')}<div>${inter(p('libre'), s.libre, "L'élève choisit ses exercices")}${inter(p('repsLibres'), s.repsLibres, "L'élève choisit ses répétitions")}</div></div>
       <div class="trois">${s.niveaux.map((n, i) => `<section class="niveau"><input class="titre gros" aria-label="Nom du niveau ${i + 1}" data-p="${esc(JSON.stringify(p('niveaux', i, 'nom')))}" data-t="texte" value="${esc(n.nom)}"><div class="deuxpas">${pas(p('niveaux', i, 'tours'), n.tours, 1, 20, 1, C.FORMATS[s.format].ligne === 'Min' ? 'Minutes' : 'Tours')}${pas(p('niveaux', i, 'coef'), n.coef, .1, 2, .1, 'Coef.')}</div>${s.libre ? '' : n.exos.map((x, j) => `<div class="lexo"><input class="num" aria-label="Répétitions" placeholder="?" maxlength="12" data-p="${esc(JSON.stringify(p('niveaux', i, 'exos', j, 'reps')))}" data-t="texte" value="${esc(x.reps)}"><button ${act('choisir', ['C', id, i, j])}>${image(exoDe(x.exo), 'mini')}<b>${esc(nomExo(x)) || 'Exercice'}</b></button></div>`).join('')}</section>`).join('')}</div>
       <div class="rang ligne"><button class="b" ${act('nbExos', id, 1)}>${ic('plus')}Exercice</button><button class="b" ${act('nbExos', id, -1)}>− Exercice</button>${s.niveaux.length < 3 ? `<button class="b" ${act('nbNiv', id, 1)}>${ic('plus')}Niveau</button>` : ''}${s.niveaux.length > 1 ? `<button class="b" ${act('nbNiv', id, -1)}>− Niveau</button>` : ''}</div>`;
-    return coque('seances', haut + corps);
+    return coque('sports', haut + corps);
   },
-  exos() { return coque('exos', tete('Muscu', `${seg('aller', [['#/exos', 'Exercices'], ['#/cours', 'Cours']], '#/exos')}${seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre)}<button class="b plein" ${act('exo')}>${ic('plus')}Exercice</button>`) + bibliotheque()); },
-  cours() { return coque('exos', tete('Muscu', seg('aller', [['#/exos', 'Exercices'], ['#/cours', 'Cours']], '#/cours')) + cours(true)); },
+  exos() { return coque('sports', tete('Musculation', `${partsMuscu('#/exos')}${seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre)}<button class="b plein" ${act('exo')}>${ic('plus')}Exercice</button>`, '#/sports') + bibliotheque()); },
+  cours() { return coque('sports', tete('Musculation', partsMuscu('#/cours'), '#/sports') + cours(true)); },
   designs() {
     return coque('designs', tete('Designs', `<button class="b plein" ${act('design')}>${ic('plus')}Design</button>`) + `<div class="cartes">${E.designs.map(d => `<div class="undesign"><button aria-label="Modifier ${esc(d.nom)}" ${act('design', d.id)}>${apercu(d)}</button><div class="choix">${E.classes.map(c => `<button aria-pressed="${c.design === d.id}" ${act('poser', ['classes', c.id, 'design'], d.id)}>${esc(c.nom)}</button>`).join('')}<button aria-pressed="${E.prof.design === d.id}" ${act('poser', ['prof', 'design'], E.prof.design === d.id ? null : d.id)}>${ic('eleve')}Mon écran</button></div></div>`).join('')}</div>`);
   },
   ia() {
     const b = E.seances.filter(s => s.auteur === 'ia' && s.etat === 'brouillon'), racine = document.body.dataset.racine || decodeURIComponent(location.pathname).replace(/^\/(?=[A-Z]:)/i, '').replace(/\/design\/.*$/, ''), commande = `claude mcp add --scope user carnet-muscu -- node "${racine}/src/mcp.mjs"`;
-    return coque('ia', tete('IA', `<span class="etat ${EN_LIGNE ? 'on' : ''}">${EN_LIGNE ? 'Connectée' : 'Hors ligne'}</span>`) + `<div class="deux"><div>${b.length ? b.map(s => { const x = exosDe(s).slice(0, 3); return `<div class="arelire" style="${coulSeance(s)}"><div class="mos">${s.img ? couverture(s) : s.type === 'sport' ? picto(s) : x.length ? x.map(y => image(y)).join('') : `<span class="libre">${ic('eleve')}Au choix</span>`}</div><div class="rang"><div><small>${famille(s)}</small><b class="gros">${esc(titre(s))}</b></div><span class="rang pousse"><a class="b" href="#/seance/${s.id}">Ouvrir</a><button class="b plein" ${act('publier', s.id)}>Publier</button></span></div></div>`; }).join('') : vide('Rien à relire')}
+    return coque('ia', tete('IA', `<span class="etat ${EN_LIGNE ? 'on' : ''}">${EN_LIGNE ? 'Connectée' : 'Hors ligne'}</span>`) + `<div class="deux"><div>${b.length ? b.map(s => { const x = exosDe(s).slice(0, 3); return `<div class="arelire" style="--c:var(--p)"><div class="mos">${s.img ? couverture(s) : s.type === 'sport' ? picto(s) : x.length ? x.map(y => image(y)).join('') : `<span class="libre">${ic('eleve')}Au choix</span>`}</div><div class="rang"><div><small>${esc(nomSport(C.sportDe(s)))} · ${famille(s)}</small><b class="gros">${esc(titre(s))}</b></div><span class="rang pousse"><a class="b" href="#/seance/${s.id}">Ouvrir</a><button class="b plein" ${act('publier', s.id)}>Publier</button></span></div></div>`; }).join('') : vide('Rien à relire')}
     ${E.journal.length ? `<ul class="journal">${E.journal.slice(-12).reverse().map(j => `<li><span class="num doux">${new Date(j.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>${esc(j.texte)}</li>`).join('')}</ul>` : ''}</div>
     <div class="bloc"><h2>Elle peut</h2>${inter(['ia', 'seances'], E.ia.seances, 'Séances et sports')}${inter(['ia', 'publier'], E.ia.publier, 'Publier')}${inter(['ia', 'classes'], E.ia.classes, 'Classes')}${inter(['ia', 'design'], E.ia.design, 'Designs')}${inter(['ia', 'eleves'], E.ia.eleves, 'Voir les prénoms')}<button class="b" title="${esc(commande)}" ${act('copier', commande)}>${ic('copie')}Commande MCP</button></div></div>`);
   },
@@ -332,16 +344,22 @@ function recap(id, s, c) {
   return `<div class="recap"><div class="fin" style="--c:var(--p);--sc:var(--sp)"><small>${famille(s)} · ${esc(niv.nom)}</small>${coach(c)}<b class="gros enorme num">${String(r.total).replace('.', ',')}<small> pts</small></b><small class="num">${r.pts} + ${r.bonus} bonus × ${String(r.coef).replace('.', ',')}</small></div>
   <div class="chaleur">${range(n).map(q => `<div><span>${esc(nomExo(exo(q)))}</span><em>${range(niv.tours).map(l => { const v = c.cases?.[`${l}-${q}`]; return `<i class="${v === 'ok' ? 'ok' : v ? 'ko' : ''}" title="${C.NOREP[v] || ''}">${v && v !== 'ok' ? C.NOREP[v][0] : ''}</i>`; }).join('')}</em></div>`).join('')}</div><div class="rang serre">${puces('circuit', c.bilan)}</div></div>`;
 }
-function seancesEleve(id, vers) {
-  const l = C.seancesDe(E, C.classeDe(E, id).id), k = s => E.carnets[`${id}/${s.id}`], dit = module(id, 'ressentis'), reste = l.filter(s => !fini(s, k(s), dit)), une = reste[0], pts = C.pointsEleve(E, id);
+/** Une tuile par sport, toutes pareilles. */
+function mesSports(id, vers) {
+  const c = C.classeDe(E, id), dit = module(id, 'ressentis');
+  return `<div class="tsports">${sportsClasse(c).map(k => { const l = C.seancesDe(E, c.id).filter(s => C.sportDe(s) === k), n = l.filter(s => fini(s, E.carnets[`${id}/${s.id}`], dit)).length; return tuileSport(k, vers + k, `${n}/${l.length}`, n / l.length * 100); }).join('')}</div>` + (sportsClasse(c).length ? '' : vide('Aucune séance'));
+}
+const mesRecords = (id, sport) => `<div class="recap">${C.records(E, C.classeDe(E, id).id, id, sport).map(r => `<div class="resultat"><b>${esc(r.nom)}</b><b class="gros num">${r.texte || '–'}</b></div>`).join('')}</div>`;
+function seancesEleve(id, vers, sport) {
+  const l = C.seancesDe(E, C.classeDe(E, id).id).filter(s => C.sportDe(s) === sport), k = s => E.carnets[`${id}/${s.id}`], dit = module(id, 'ressentis'), reste = l.filter(s => !fini(s, k(s), dit)), une = reste[0], pts = C.pointsEleve(E, id);
   if (!l.length) return vide('Aucune séance');
-  const ligne = (s, ok) => `<a class="lig" href="${vers}${s.id}" style="${coulSeance(s, k(s))}"><i>${ok ? ic('ok') : ''}</i><b>${esc(titre(s))}</b><span class="num">${court(s, k(s)) || famille(s)}</span></a>`;
+  const ligne = (s, ok) => `<a class="lig" href="${vers}${s.id}" style="--c:var(--p)"><i>${ok ? ic('ok') : ''}</i><b>${esc(titre(s))}</b><span class="num">${court(s, k(s)) || famille(s)}</span></a>`;
   const x = une ? exosDe(une).slice(0, 3) : [], forme = U.role === 'prof' && !vueDesign ? 'vedette' : C.choixDe(designEleve(id), 'accueil'), paliers = module(id, 'points') && l.some(s => s.type === 'circuit') ? `<div class="palier"><b class="gros num">${String(pts).replace('.', ',')}<small> pts</small></b><div>${range(4).map(i => `<i class="${C.palier(pts) > i ? 'on' : ''}">${C.PALIERS[i]}</i>`).join('')}</div></div>` : '';
-  const ok = s => !reste.includes(s), signe = s => ok(s) ? ic('ok') : ic(s.type === 'sport' ? iconeDe(s.sport) : s.type === 'circuit' ? 'circuit' : 'seances');
+  const ok = s => !reste.includes(s), signe = s => ok(s) ? ic('ok') : ic(s.type === 'circuit' ? 'circuit' : iconeDe(C.sportDe(s)));
   if (forme === 'liste') return `${paliers}<div class="liste grande">${[...reste, ...l.filter(ok)].map(s => ligne(s, ok(s))).join('')}</div>`;
-  if (forme === 'grille') return `${paliers}<div class="grille">${[...reste, ...l.filter(ok)].map(s => { const y = s.img ? s : exosDe(s)[0]; return `<a class="case ${ok(s) ? 'faite' : ''}" href="${vers}${s.id}" style="${coulSeance(s, k(s))}">${y?.img ? image(y) : `<span class="picto">${signe(s)}</span>`}<b>${esc(titre(s))}</b><span class="num">${court(s, k(s)) || famille(s)}</span></a>`; }).join('')}</div>`;
-  if (forme === 'parcours') return `${paliers}<div class="parcours">${l.map(s => `<a class="${ok(s) ? 'faite' : s === une ? 'ici' : ''}" href="${vers}${s.id}" style="${coulSeance(s, k(s))}"><i>${signe(s)}</i><span><b>${esc(titre(s))}</b><small class="num">${court(s, k(s)) || famille(s)}</small></span></a>`).join('')}</div>`;
-  return `${une ? `<a class="une" href="${vers}${une.id}" style="${coulSeance(une, k(une))}"><small>${famille(une)}</small><b class="gros">${esc(titre(une))}</b>${une.img ? couverture(une) : une.type === 'sport' ? picto(une) : x.length ? `<div class="mos">${x.map(y => image(y)).join('')}</div>` : ''}${k(une) || !(une.img || une.type === 'sport' || x.length) ? barre(...disques(une, k(une))) : ''}<span class="b">${k(une) ? 'Continuer' : 'Commencer'}</span></a>` : ''}
+  if (forme === 'grille') return `${paliers}<div class="grille">${[...reste, ...l.filter(ok)].map(s => { const y = s.img ? s : exosDe(s)[0]; return `<a class="case ${ok(s) ? 'faite' : ''}" href="${vers}${s.id}" style="--c:var(--p)">${y?.img ? image(y) : `<span class="picto">${signe(s)}</span>`}<b>${esc(titre(s))}</b><span class="num">${court(s, k(s)) || famille(s)}</span></a>`; }).join('')}</div>`;
+  if (forme === 'parcours') return `${paliers}<div class="parcours">${l.map(s => `<a class="${ok(s) ? 'faite' : s === une ? 'ici' : ''}" href="${vers}${s.id}" style="--c:var(--p)"><i>${signe(s)}</i><span><b>${esc(titre(s))}</b><small class="num">${court(s, k(s)) || famille(s)}</small></span></a>`).join('')}</div>`;
+  return `${une ? `<a class="une" href="${vers}${une.id}" style="--c:var(--p)"><small>${famille(une)}</small><b class="gros">${esc(titre(une))}</b>${une.img ? couverture(une) : une.type === 'sport' ? picto(une) : x.length ? `<div class="mos">${x.map(y => image(y)).join('')}</div>` : ''}${k(une) || !(une.img || une.type === 'sport' || x.length) ? barre(...disques(une, k(une))) : ''}<span class="b">${k(une) ? 'Continuer' : 'Commencer'}</span></a>` : ''}
   ${paliers}
   <div class="liste">${reste.slice(1).map(s => ligne(s)).join('')}${l.filter(ok).map(s => ligne(s, true)).join('')}</div>`;
 }
@@ -373,25 +391,27 @@ function cours(prof) {
 }
 
 /* ---------- vue élève ---------- */
-const MUSCU = { permis: 'Permis', exos: 'Exercices', cours: 'Cours' };
-const ongletsMuscu = () => aMuscu(C.classeDe(E, U.moi)) ? Object.keys(MUSCU).filter(k => module(U.moi, k)) : [];
-function telephone(page, dedans, t, retour) {
-  const o = [['', 'seances', 'Séances'], ...(ongletsMuscu().length ? [[ongletsMuscu()[0], 'exos', 'Muscu']] : []), ...(aMuscu(C.classeDe(E, U.moi)) && module(U.moi, 'niveau') ? [['note', 'note', 'Niveau']] : [])];
-  return `<div class="tel ${retour ? 'joue' : ''}"><header class="casque">${retour ? `<a class="retour" href="${retour}" aria-label="Retour">${ic('retour')}</a>` : ''}<h1>${esc(t)}</h1>${retour ? '' : `<b>${esc(eleveDe(U.moi)?.prenom)}</b><button class="retour" aria-label="Sortir" ${act('sortir')}>${ic('sortir')}</button>`}</header><div class="corps">${dedans}</div>
-  ${retour || o.length < 2 ? '' : `<nav class="onglets-bas">${o.map(([k, i, n]) => `<a href="#/moi${k ? '/' + k : ''}" class="${(MUSCU[page] ? ongletsMuscu()[0] : page) === k ? 'ici' : ''}">${ic(i)}${n}</a>`).join('')}</nav>`}</div>`;
+/** Les parties d'un sport, dans le menu du bas. */
+const partiesSport = k => k === 'muscu' ? [[`sport/${k}`, 'seances', 'Séances'], ...[['permis', 'permis', 'Permis'], ['exos', 'exos', 'Exercices'], ['cours', 'cours', 'Cours'], ['note', 'note', 'Niveau']].filter(([p]) => module(U.moi, p === 'note' ? 'niveau' : p))] : [[`sport/${k}`, 'seances', 'Séances'], ...(module(U.moi, 'records') ? [[`records/${k}`, 'records', 'Records']] : [])];
+function telephone(page, dedans, t, retour, sport) {
+  const o = sport ? partiesSport(sport) : [], joue = retour && !sport;
+  return `<div class="tel ${joue ? 'joue' : ''} ${o.length > 1 ? '' : 'sansmenu'}"><header class="casque">${retour ? `<a class="retour" href="${retour}" aria-label="Retour">${ic('retour')}</a>` : ''}<h1>${esc(t)}</h1>${retour ? '' : `<b>${esc(eleveDe(U.moi)?.prenom)}</b><button class="retour" aria-label="Sortir" ${act('sortir')}>${ic('sortir')}</button>`}</header><div class="corps">${dedans}</div>
+  ${o.length < 2 ? '' : `<nav class="onglets-bas">${o.map(([k, i, n]) => `<a href="#/moi/${k}" class="${page === k ? 'ici' : ''}">${ic(i)}${n}</a>`).join('')}</nav>`}</div>`;
 }
 function moi(page = '', sid) {
-  const x = eleveDe(U.moi), om = ongletsMuscu(), haut = om.length > 1 ? seg('aller', om.map(k => [`#/moi/${k}`, MUSCU[k]]), `#/moi/${page}`, 'large') : '';
-  if ((MUSCU[page] && !om.includes(page)) || (page === 'note' && !module(x.id, 'niveau')) || (page === 'binome' && !module(x.id, 'binome'))) page = '';
-  if (page === 'carnet' && seanceDe(sid)) return telephone('', joueur(x.id, seanceDe(sid)), titre(seanceDe(sid)), '#/moi');
-  if (page === 'permis' && exoDe(sid)) return telephone(page, unPermis(x.id, sid), 'Permis', '#/moi/permis');
-  if (page === 'permis') return telephone(page, haut + permis(x.id, '#/moi/permis/'), 'Muscu');
-  if (page === 'exos') return telephone(page, haut + seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre, 'large') + bibliotheque(), 'Muscu');
-  if (page === 'cours') return telephone(page, haut + cours(false), 'Muscu');
-  if (page === 'note') return telephone(page, evaluation(x.id, false), 'Niveau');
-  if (page === 'binome') return telephone(page, binome(x.id), 'Binôme', '#/moi');
-  const b = eleveDe(C.binomeDe(E, x.id));
-  return telephone('', `${module(x.id, 'binome') ? `<a class="duo" href="${b ? '#/ami' : '#/moi/binome'}">${ic('classes')}<b>${b ? `Carnet de ${esc(b.prenom)}` : 'Binôme'}</b>${ic(b ? 'edit' : 'plus')}</a>` : ''}${seancesEleve(x.id, '#/moi/carnet/')}`, 'Séances');
+  const x = eleveDe(U.moi), c = C.classeDe(E, U.moi), l = sportsClasse(c), seul = l.length === 1, de = s => `#/moi/sport/${C.sportDe(s)}`, dans = (p, dedans, k = 'muscu') => telephone(p, dedans, nomSport(k), seul ? '' : '#/moi', k);
+  if (page === 'carnet' && seanceDe(sid)) return telephone('', joueur(x.id, seanceDe(sid)), titre(seanceDe(sid)), de(seanceDe(sid)));
+  if (page === 'binome' && module(x.id, 'binome')) return telephone(page, binome(x.id), 'Binôme', '#/moi');
+  if (l.includes('muscu') && module(x.id, page === 'note' ? 'niveau' : page)) {
+    if (page === 'permis' && exoDe(sid)) return telephone(page, unPermis(x.id, sid), 'Permis', '#/moi/permis');
+    if (page === 'permis') return dans(page, permis(x.id, '#/moi/permis/'));
+    if (page === 'exos') return dans(page, seg('filtre', [['classique', 'Machines'], ['circuit', 'Circuits']], U.filtre, 'large') + bibliotheque());
+    if (page === 'cours') return dans(page, cours(false));
+    if (page === 'note') return dans(page, evaluation(x.id, false));
+  }
+  if (page === 'records' && sid !== 'muscu' && l.includes(sid) && module(x.id, 'records')) return dans(`records/${sid}`, mesRecords(x.id, sid), sid);
+  const b = eleveDe(C.binomeDe(E, x.id)), duo = module(x.id, 'binome') ? `<a class="duo" href="${b ? '#/ami' : '#/moi/binome'}">${ic('classes')}<b>${b ? `Carnet de ${esc(b.prenom)}` : 'Binôme'}</b>${ic(b ? 'edit' : 'plus')}</a>` : '', k = page === 'sport' && l.includes(sid) ? sid : seul ? l[0] : '';
+  return k ? dans(`sport/${k}`, (seul ? duo : '') + seancesEleve(x.id, '#/moi/carnet/', k), k) : telephone('', duo + mesSports(x.id, '#/moi/sport/'), 'Sports');
 }
 /** Chacun donne son code et saisit celui de l'autre. */
 function binome(id) {
@@ -405,9 +425,11 @@ function ami(page = '', sid) {
   if (!module(U.moi, 'binome')) { location.hash = '#/moi'; return ''; }
   const x = eleveDe(C.binomeDe(E, U.moi));
   if (!x) return telephone('binome', binome(U.moi), 'Binôme', '#/moi');
-  if (page === 'carnet' && seanceDe(sid)) return telephone('', joueur(x.id, seanceDe(sid)), `${x.prenom} · ${titre(seanceDe(sid))}`, '#/ami');
+  if (page === 'carnet' && seanceDe(sid)) return telephone('', joueur(x.id, seanceDe(sid)), `${x.prenom} · ${titre(seanceDe(sid))}`, `#/ami/sport/${C.sportDe(seanceDe(sid))}`);
   if (page === 'permis' && exoDe(sid)) return telephone('', unPermis(x.id, sid), `${x.prenom} · Permis`, '#/ami/permis');
-  return telephone('', (aMuscu(C.classeDe(E, x.id)) ? seg('aller', [['#/ami', 'Séances'], ['#/ami/permis', 'Permis']], page === 'permis' ? '#/ami/permis' : '#/ami', 'large') : '') + (page === 'permis' ? permis(x.id, '#/ami/permis/') : seancesEleve(x.id, '#/ami/carnet/')), `Carnet de ${x.prenom}`, '#/moi');
+  const l = sportsClasse(C.classeDe(E, x.id)), k = page === 'permis' && l.includes('muscu') ? 'muscu' : page === 'sport' && l.includes(sid) ? sid : '';
+  if (!k) return telephone('', mesSports(x.id, '#/ami/sport/'), `Carnet de ${x.prenom}`, '#/moi');
+  return telephone('', (k === 'muscu' ? seg('aller', [['#/ami/sport/muscu', 'Séances'], ['#/ami/permis', 'Permis']], page === 'permis' ? '#/ami/permis' : '#/ami/sport/muscu', 'large') : '') + (page === 'permis' ? permis(x.id, '#/ami/permis/') : seancesEleve(x.id, '#/ami/carnet/', k)), `${x.prenom} · ${nomSport(k)}`, '#/ami');
 }
 
 /* ---------- entrée ---------- */
@@ -457,7 +479,7 @@ const A = {
   },
   eleves(id) { fenetre(`<h2>Ajouter des élèves</h2>${champ('Un prénom par ligne', '<textarea name="eleves" required></textarea>')}`, f => { const c = E.classes.find(x => x.id === id); poser(['classes', id, 'eleves'], [...c.eleves, ...prenoms(f.get('eleves'))]); }); },
   retirer(cid, id) { const d = fenetre(`<h2>Retirer ${esc(eleveDe(id).prenom)} et son carnet ?</h2><button type="button" class="b danger">Retirer</button>`); $('.danger', d).addEventListener('click', () => { effacer(id); poser(['classes', cid, 'eleves'], E.classes.find(c => c.id === cid).eleves.filter(x => x.id !== id), false); d.close(); location.hash = `#/classe/${cid}`; }); },
-  nouvelle(classe) { const d = fenetre(`<div class="tuiles galerie sports">${[['classique', '', 'Muscu machines', 'seances'], ['circuit', '', 'Muscu circuit', 'circuit'], ...Object.entries(C.sportsDe(E)).map(([k, x]) => ['sport', k, x.nom, iconeDe(k)])].map(([t, k, n, i]) => `<div class="unsport"><button type="button" class="tuile" data-t="${t}" data-s="${esc(k)}">${ic(i)}<b>${esc(n)}</b></button>${E.sports[k] ? `<button type="button" class="oter" aria-label="Retirer ${esc(n)}" data-oter="${esc(k)}">✕</button>` : ''}</div>`).join('')}<button type="button" class="tuile trou" data-neuf>${ic('plus')}<b>Nouveau sport</b></button></div>`); d.classList.add('large', 'bas'); $('.galerie', d).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.neuf != null) { d.close(); return A.unSport(classe); } if (b.dataset.oter) { if (E.seances.some(s => s.sport === b.dataset.oter)) return dire('Des séances en ont besoin'); poser(['sports', b.dataset.oter], null, false); return b.parentElement.remove(); } { A.creer(b.dataset.t, b.dataset.s || undefined, classe); d.close(); } }); },
+  nouvelle(classe) { const d = fenetre(`<div class="tuiles galerie sports">${Object.entries(C.tousSports(E)).map(([k, x]) => [k, x.nom, iconeDe(k)]).map(([k, n, i]) => `<div class="unsport"><button type="button" class="tuile" data-s="${esc(k)}">${ic(i)}<b>${esc(n)}</b></button>${E.sports[k] ? `<button type="button" class="oter" aria-label="Retirer ${esc(n)}" data-oter="${esc(k)}">✕</button>` : ''}</div>`).join('')}<button type="button" class="tuile trou" data-neuf>${ic('plus')}<b>Nouveau sport</b></button></div>`); d.classList.add('large', 'bas'); $('.galerie', d).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.neuf != null) { d.close(); return A.unSport(classe); } if (b.dataset.oter) { if (E.seances.some(s => s.sport === b.dataset.oter)) return dire('Des séances en ont besoin'); poser(['sports', b.dataset.oter], null, false); return b.parentElement.remove(); } d.close(); A.creerDans(b.dataset.s, classe); }); },
   creer(t, sport, classe) { const s = { ...C.uneSeance(t, sport, C.sportsDe(E)), classes: classe ? [classe] : [] }; poser(['seances', s.id], s, false); location.hash = `#/seance/${s.id}`; },
   theme(t) { const s = seanceDe(location.hash.split('/')[2]); poser(['seances', s.id], { ...s, theme: t, ...C.THEMES[t].defaut }); },
   affecter(id, c) { const s = seanceDe(id); poser(['seances', id, 'classes'], s.classes.includes(c) ? s.classes.filter(x => x !== c) : [...s.classes, c]); },
@@ -484,7 +506,7 @@ const A = {
   },
   design(id) { atelier = null; location.hash = `#/design/${id || C.id('d')}`; },
   oterDesign(id) { const r = E.designs.find(x => x.id !== id).id; E.classes.filter(c => c.design === id).forEach(c => poser(['classes', c.id, 'design'], r, false)); if (E.prof.design === id) poser(['prof', 'design'], null, false); poser(['designs', id], null, false); atelier = null; location.hash = '#/designs'; },
-  regler(k, v) { atelier[k] = v; dessiner(); }, reglage: k => { U.reglage = k; dessiner(); }, voirEcran: k => { U.ecran = k; dessiner(); },
+  regler(k, v) { atelier[k] = v; if (k === 'accueil' || k === 'progression') U.ecran = 'sport'; dessiner(); }, reglage: k => { U.reglage = k; dessiner(); }, voirEcran: k => { U.ecran = k; dessiner(); },
   module(k) { atelier.modules = { ...atelier.modules, [k]: !C.moduleDe(atelier, k) }; dessiner(); },
   garder() { if (C.validerDesign(atelier).length) return; const d = JSON.parse(JSON.stringify(atelier)); poser(['designs', d.id], d); dire('Enregistré'); },
   hasard() { const un = l => l[Math.floor(Math.random() * l.length)]; Object.assign(atelier, { couleurs: un(C.PALETTES), motif: un(C.MOTIFS), rayon: un([0, 4, 10, 16, 24]), largeur: un([80, 100, 118, 125]) }); for (const [k, [, l]] of Object.entries(C.OPTIONS)) if (k !== 'taille') atelier[k] = un(Object.keys(l)); dessiner(); },
@@ -510,7 +532,15 @@ Object.assign(A, {
       const k = C.id('sp'); poser(['sports', k], x, false); A.creer('sport', k, classe);
     });
   },
-  sport: k => { U.sport = U.sport === k ? '' : k; dessiner(); },
+  sportClasse(k) { U.sportC = k; dessiner(); },
+  sportEleve(id, k) { U.sportC = k; const h = `#/eleve/${id}`; if (location.hash === h) dessiner(); else location.hash = h; },
+  oterSport(k) { if (E.seances.some(s => s.sport === k)) return dire('Des séances en ont besoin'); poser(['sports', k], null, false); location.hash = '#/sports'; },
+  /** Machines ou circuit : les deux formes d'une séance de musculation. */
+  creerDans(k, classe) {
+    if (k !== 'muscu') return A.creer('sport', k, classe);
+    const d = fenetre(`<h2>Musculation</h2><div class="tuiles galerie sports">${[['classique', 'Machines', 'muscu'], ['circuit', 'Circuit', 'circuit']].map(([t, n, i]) => `<button type="button" class="tuile" data-t="${t}">${ic(i)}<b>${n}</b></button>`).join('')}</div>`);
+    $('.galerie', d).addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { A.creer(b.dataset.t, undefined, classe); d.close(); } });
+  },
   epreuve(id) { poser(['seances', id, 'epreuves'], [...seanceDe(id).epreuves, C.uneEpreuve('', seanceDe(id).epreuves.at(-1).mesure)]); $('.niveau:last-of-type .titre')?.focus(); },
   /** Changer la mesure vide ce qui était saisi : 12 secondes ne sont pas 12 mètres. */
   changerMesure(id, l, m) {

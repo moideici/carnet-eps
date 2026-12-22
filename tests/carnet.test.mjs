@@ -122,6 +122,14 @@ test('variantes : palettes lisibles, options vérifiées, tri des élèves', () 
   assert.equal(C.validerDesign({ ...d, modules: { zzz: true } }).length, 1); assert.equal(C.moduleDe({ modules: { cours: false } }, 'cours'), false);
   const v = lire().seances.find(x => x.id === 's12'), t = (...m) => C.rang(v, { mesures: Object.fromEntries(m.map((y, i) => [`l1-${i}`, y])) }); assert.ok(t(9.1) > t(9.8, 9.5)); assert.ok(t(12) > t(0)); assert.equal(C.rang(v), null);
 });
+test('tous les sports à égalité : ordre alphabétique, exemples variés, records', () => {
+  const e = lire(), l = Object.values(C.tousSports(e)).map(x => x.nom), sans = l.filter(n => n !== C.SPORTS.autre.nom); assert.deepEqual(sans, [...sans].sort((a, b) => a.localeCompare(b, 'fr'))); assert.ok(l.includes('Musculation'));
+  for (const c of e.classes.filter(c => ['c1', 'c2', 'c3', 'c4'].includes(c.id))) assert.ok(new Set(C.seancesDe(e, c.id).map(C.sportDe)).size >= 4, c.nom);
+  for (const s of e.seances.filter(s => s.etat === 'publiee')) assert.deepEqual(C.validerSeance(e, s).erreurs, [], s.id);
+  const n = e.seances.length; C.completer(e); assert.equal(e.seances.length, n);
+  const f = { classes: [], sports: {}, seances: ['a', 'b'].map(id => ({ id, type: 'sport', sport: 'saut', etat: 'publiee', classes: ['k'], epreuves: [{ id: 'l1', nom: 'Longueur', mesure: 'distance', essais: 2 }] })), carnets: { 'x/a': { mesures: { 'l1-0': 3.2 } }, 'x/b': { mesures: { 'l1-0': 0, 'l1-1': 3.6 } } } };
+  assert.deepEqual(C.records(f, 'k', 'x', 'saut').map(r => r.texte), ['3,6 m']); assert.equal(C.records(f, 'k', 'y', 'saut')[0].texte, '');
+});
 test('MCP : images, variantes et écran du prof', () => {
   const f = path.join(process.env.CARNET_DONNEES, 'essai.txt'), png = path.join(process.env.CARNET_DONNEES, 'a.png'); fs.writeFileSync(f, '<svg onload=alert(1)>'.repeat(3)); fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
   assert.throws(() => appeler('add_image', { path: f }), /webp, jpg ou png/); assert.throws(() => appeler('add_image', { path: f + 'x' }), /ENOENT/);
@@ -158,6 +166,6 @@ test('serveur : enregistre, prévient, refuse les autres sites', async () => {
     assert.equal((await fetch(url + '/api/image', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: Buffer.from('<svg>'.repeat(9)).toString('base64') }) })).status, 400); assert.equal((await fetch(url + '/perso/..%2fetat.json')).status, 404);
     assert.equal((await post({}, { origin: 'http://ailleurs.example' })).status, 403);
     assert.equal((await fetch(url + '/..%2f..%2f..%2fpackage.json')).status, 404);
-    assert.match(await (await fetch(url)).text(), /Carnet muscu/);
+    assert.match(await (await fetch(url)).text(), /Carnet EPS/);
   } finally { p.kill(); }
 });
